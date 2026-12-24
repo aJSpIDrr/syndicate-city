@@ -2,6 +2,7 @@ import { ASSET_MAP } from '../../assetMap'
 import { Lock, Swords, Shield, Heart, Zap, Grab, UserPlus } from 'lucide-react'
 import { getFaction, formatPerk, RANK_LEVELS, weaponName } from '../../data/factions'
 import { hireCost, spendSkill, hireCrew, money, fmt, MAX_FAMILY } from '../../game/engine'
+import { auraOf } from '../../game/sets'
 import Avatar, { frameTier } from '../Avatar'
 import { Section, Stat } from '../ui'
 
@@ -24,7 +25,7 @@ export default function FamilyTab({ s, d, run }) {
       {/* Showcase */}
       <Section>
         <div className="flex flex-col gap-5 sm:flex-row">
-          <Avatar factionId={s.factionId} rank={d.rank} size={180} className="mx-auto sm:mx-0" />
+          <Avatar factionId={s.factionId} rank={d.rank} size={180} aura={auraOf(s)} className="mx-auto sm:mx-0" />
           <div className="min-w-0 flex-1">
             <div className="label" style={{ color: f.accent }}>Rank {d.rank + 1} of 10 · {frameTier(d.rank).name} Frame</div>
             <h2 className="h-title mt-1 text-3xl">{rank.title}</h2>

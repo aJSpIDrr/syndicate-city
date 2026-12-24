@@ -7,6 +7,7 @@ import {
 import { clanPerks, clanTick, clanEvent, heldDistricts } from './clan.js'
 import { hqPerks, hqTick, ensureHq } from './hq.js'
 import { TURF } from '../data/clan.js'
+import { setPerks, rollSetPiece } from './sets.js'
 
 export const SAVE_KEY = 'syndicate-city-save-v1'
 export const SAVE_VERSION = 1
@@ -180,6 +181,7 @@ export function perksOf(s) {
   for (const b of activeBoosts(s)) for (const [k, v] of Object.entries(b.effects)) add(k, v)
   for (const [k, v] of Object.entries(clanPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(hqPerks(s))) add(k, v)
+  for (const [k, v] of Object.entries(setPerks(s))) add(k, v)
   return out
 }
 
@@ -1017,6 +1019,8 @@ export function attackWorld(state) {
       const cash = s.level * 250
       s.cash += cash; s.stats.cashEarned += cash; s.gold += 1; xp += 10 + s.level
       msg = `${target.unit.name} of ${t.name} is down! +${money(cash)}, +1 Gold.`
+      const piece = rollSetPiece(s, w.faction, 'lieutenant', d.perks.loot)
+      if (piece) msg += ` Boss set piece: ${piece.name}!`
       log(s, msg, 'win')
       if (w.members.every((m) => m.hp <= 0)) msg += ` ${w.leader.name} has nowhere left to hide.`
     } else {
@@ -1032,6 +1036,8 @@ export function attackWorld(state) {
         s.inventory[t.trophy] = 1
         msg += ` Trophy: ${getItem(t.trophy).name}!`
       }
+      const piece = rollSetPiece(s, w.faction, 'leader', d.perks.loot)
+      if (piece) msg += ` Boss set piece: ${piece.name}!`
       log(s, msg, 'level')
     }
     toast(s, msg, target.kind === 'leader' ? 'level' : 'win')

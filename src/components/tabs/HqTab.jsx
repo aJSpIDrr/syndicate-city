@@ -18,7 +18,7 @@ export default function HqTab({ s, d, run }) {
   const t = hqTier(s)
   const next = HQ_TIERS[s.hq.tier]
   const def = hqDefense(s, d)
-  const owned = ITEMS.filter((i) => (s.inventory[i.id] || 0) > 0).sort((a, b) => (b.def + b.atk / 2) - (a.def + a.atk / 2))
+  const owned = ITEMS.filter((i) => i.category !== 'relic' && (s.inventory[i.id] || 0) > 0).sort((a, b) => (b.def + b.atk / 2) - (a.def + a.atk / 2))
   const slotsFree = t.gear - s.hq.gear.length
   return (
     <div className="space-y-3">

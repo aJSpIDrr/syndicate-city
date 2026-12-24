@@ -16,7 +16,7 @@ const JACKETS = ['#4B3F33', '#3E3A36', '#4A4D52', '#2E3136', '#24272C', '#17191C
  * Evolving boss portrait. Uses the ASSET_MAP image when provided, otherwise a stylised SVG
  * whose clothing, accessories, backdrop and frame change with each of the 10 ranks.
  */
-export default function Avatar({ factionId, rank = 0, size = 72, locked = false, className = '' }) {
+export default function Avatar({ factionId, rank = 0, size = 72, locked = false, className = '', aura = null }) {
   const f = getFaction(factionId)
   const st = f.style
   const tier = frameTier(rank)
@@ -39,7 +39,7 @@ export default function Avatar({ factionId, rank = 0, size = 72, locked = false,
   }[tier.key]
 
   return (
-    <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }}>
+    <div className={`relative shrink-0 ${aura ? 'aura' : ''} ${className}`} style={{ width: size, height: size, ...(aura && { '--aura': aura.color, '--aura-size': `${Math.max(4, size / 9)}px` }) }} title={aura ? `${aura.name} aura` : undefined}>
       <svg viewBox="0 0 100 100" width={size} height={size} className="block" role="img" aria-label={`${f.ranks[rank].title} portrait`}>
         <defs>
           <radialGradient id={`bg-${uid}`} cx="50%" cy="35%" r="75%">

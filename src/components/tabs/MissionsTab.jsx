@@ -57,7 +57,7 @@ export default function MissionsTab({ s, d, run }) {
     return tiers.find((a) => !s.achievements[a.id]) || tiers[tiers.length - 1]
   })
   const order = (a) => { const p = achievementProgress(s, a); return p.claimed ? 2 : p.done ? 0 : 1 }
-  const rest = ladders.sort((a, b) => order(a) - order(b))
+  const rest = [...ladders, ...ACHIEVEMENTS.filter((a) => a.id.startsWith('set_'))].sort((a, b) => order(a) - order(b))
   return (
     <div className="space-y-3">
       <Section title="Daily Tribute">

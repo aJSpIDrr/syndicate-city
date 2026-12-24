@@ -85,7 +85,7 @@ export function buildRoom(state, id) {
 export function equipHqGear(state, id) {
   const s = clone(state); ensureHq(s)
   const it = getItem(id)
-  if (!it || (s.inventory[id] || 0) < 1) return state
+  if (!it || it.category === 'relic' || (s.inventory[id] || 0) < 1) return state
   if (s.hq.gear.length >= hqTier(s).gear) { toast(s, 'All HQ gear slots are full. Upgrade the HQ building.', 'error'); return s }
   s.inventory[id]--
   s.hq.gear.push(id)

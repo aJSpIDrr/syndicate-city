@@ -1,4 +1,5 @@
 import { RANK_LEVELS } from './factions.js'
+import { BOSS_SETS, PIECES, pieceId, SET_ITEMS, EXTRA_CONTRABAND, EXTRA_COLLECTIONS, EXTRA_JOB_LOOT, LOOT_CHANCE } from './sets.js'
 // Game content tables (GDD §3, §6). Jobs marked `spec: true` come straight from the GDD;
 // the others were added so every district has a short job chain.
 
@@ -95,6 +96,7 @@ export const CONTRABAND = [
   { id: 'briefcase', name: 'Briefcase of Drugs', rarity: 'rare' },
   { id: 'firearms', name: 'Illegal Firearms Shipment', rarity: 'epic' },
 ]
+CONTRABAND.push(...EXTRA_CONTRABAND)
 export const getContraband = (id) => CONTRABAND.find((c) => c.id === id)
 
 // Collection parts reference contraband ids, or `item:<id>` for arsenal items (consumed on vaulting).
@@ -102,6 +104,7 @@ export const COLLECTIONS = [
   { id: 'smuggler', name: "Smuggler's Crate Set", parts: ['cigarettes', 'alcohol', 'plates'], reward: { maxEnergy: 5 }, rewardText: '+5 Max Energy' },
   { id: 'heist', name: 'Heist Vault Set', parts: ['jewels', 'bullion', 'evidence'], reward: { attack: 15 }, rewardText: '+15 Attack' },
   { id: 'blackmarket', name: 'Black Market Arms Set', parts: ['briefcase', 'firearms', 'item:riotshield'], reward: { defense: 15 }, rewardText: '+15 Defense' },
+  ...EXTRA_COLLECTIONS,
 ]
 
 // ---- Real Estate ----
@@ -186,6 +189,8 @@ ITEMS.push(
   trophy('t_gunship', 'vehicle', 'Cartel Gunship', 90, 70, 'helicopter'),
 )
 
+ITEMS.push(...SET_ITEMS)
+
 // ---- District bosses: unlock once every job in the district has Bronze mastery ----
 export const BOSSES = {
   docks: { name: 'Big Sal, the Dockmaster', level: 6, energy: 5, reward: { gold: 10, cash: 3000, item: 't_hook' } },
@@ -245,6 +250,12 @@ for (const t of TIERED) {
     const n = t.money ? '$' + target.toLocaleString('en-US') : target.toLocaleString('en-US')
     ACHIEVEMENTS.push({ id, group: t.group, tier: i + 1, tiers: t.tiers.length, title: `${t.title} ${ROMAN[i]}`, baseTitle: t.title, desc: t.desc.replace('{n}', n), target, value: t.value, reward: { gold } })
   })
+}
+
+// One achievement per finished boss set (a piece on display in the HQ still counts)
+for (const b of BOSS_SETS) {
+  const have = (s) => PIECES.filter((p) => { const id = pieceId(b.id, p); return (s.inventory[id] || 0) > 0 || s.hq?.gear?.includes(id) }).length
+  ACHIEVEMENTS.push(ach(`set_${b.id}`, b.name, 'Collect all 4 pieces of this boss set.', 4, have, { gold: 40 }))
 }
 
 // ---- Orders: daily, weekly and monthly goals (progress = how much a stat grew this period) ----
@@ -353,6 +364,7 @@ const EXTRA_JOBS = {
   border: ['Bribe a Customs Officer', 'Run Guns Across the River', 'Move a Tunnel Shipment', 'Hijack a Rival Cartel Plane', 'Take a Ranch by Force'],
 }
 const EXTRA_DROPS = { docks: 'cigarettes', midtown: 'alcohol', eastend: 'evidence', downtown: 'jewels', shinjuku: 'plates', kowloon: 'briefcase', jozi: 'bullion', border: 'firearms' }
+const second = (id) => ({ kind: 'contraband', id, chance: LOOT_CHANCE[getContraband(id).rarity] })
 for (const [district, names] of Object.entries(EXTRA_JOBS)) {
   const base = JOBS.filter((j) => j.district === district)
   const e0 = Math.min(...base.map((j) => j.energy))
@@ -364,6 +376,6 @@ for (const [district, names] of Object.entries(EXTRA_JOBS)) {
     const cashMax = Math.round(cashPerE * energy * (1.02 + i * 0.03) / 10) * 10
     JOBS.push(job(`${district}_x${i + 1}`, district, name, energy, Math.round(cashMax * 0.65 / 10) * 10, cashMax, Math.round(xpPerE * energy * (1.02 + i * 0.03)),
       i >= 3 ? { family: Math.max(2, Math.round(base.reduce((t, j) => Math.max(t, j.req.family || 0), 0) || (i + 1) * 2)) } : {},
-      [{ kind: 'contraband', id: EXTRA_DROPS[district], chance: 0.06 + i * 0.01 }], ['attack', 'defense', 'energy'][i % 3]))
+      [{ kind: 'contraband', id: EXTRA_DROPS[district], chance: 0.06 + i * 0.01 }, second(EXTRA_JOB_LOOT[district][i])], ['attack', 'defense', 'energy'][i % 3]))
   })
 }
