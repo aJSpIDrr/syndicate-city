@@ -6,7 +6,7 @@ import {
 } from '../data/content.js'
 import { clanPerks, clanTick, clanEvent, heldDistricts } from './clan.js'
 import { hqPerks, hqTick, ensureHq } from './hq.js'
-import { TURF } from '../data/clan.js'
+import { TURF, RIVAL_CLANS } from '../data/clan.js'
 import { setPerks, rollSetPiece } from './sets.js'
 import { eventPerks, scoreEvent, eventClaimable } from './events.js'
 
@@ -32,7 +32,7 @@ export const money = (n) => (n < 0 ? '-$' : '$') + fmt(Math.abs(n))
 export const BALANCE = {
   xpBase: 30, xpExp: 1.35, // XP to next level = floor(xpBase * L^xpExp). GDD original: 50 * L^1.65
   pvpXpBase: 4, pvpXpPerLevel: 1, // XP per PvP win. GDD original: 10 + 2 * level
-  rivalGearAtk: [1, 3.75, 0.76], rivalGearDef: [1, 3.55, 0.76], // rival per-crew-member gear: a + b * level^c
+  rivalGearAtk: [1, 3.75, 0.785], rivalGearDef: [1, 3.55, 0.785], // rival per-crew-member gear: a + b * level^c
   rivalMult: [0.8, 1.2], // rival strength spread
   raidEverySecs: 1500, // average seconds between rival raids while playing
   raidMaxOffline: 2,
@@ -133,6 +133,8 @@ export function migrate(s) {
     const furthest = Math.max(-1, ...JOBS.filter((j) => s.mastery?.[j.id]).map((j) => DISTRICTS.findIndex((d) => d.id === j.district)))
     DISTRICTS.forEach((d, i) => { if (i <= furthest) s.districtsOpen[d.id] = true })
   }
+  // Districts added later need a spot on an existing Family's turf map
+  if (s.clan) for (const d of DISTRICTS) s.clan.turf[d.id] ??= { control: 0, rival: pick(RIVAL_CLANS).id }
   ensureHq(s)
   // The Sinaloa mentor was renamed (no real people's names): update old messages that mention the old name
   if (s.log?.some((l) => l.text?.includes('El Chapo'))) s.log = s.log.map((l) => (l.text?.includes('El Chapo') ? { ...l, text: l.text.replaceAll('El Chapo', 'Don Aurelio') } : l))

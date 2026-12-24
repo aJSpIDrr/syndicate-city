@@ -37,7 +37,16 @@ ok(BOSS_SETS.length === 6, 'one set per faction')
 const col = COLLECTIONS.find((c) => c.id === 'gentleman'); for (const p of col.parts) s.contraband[p] = 1
 const a0 = s.bonus.attack; s = E.vaultCollection(s, 'gentleman'); ok(s.bonus.attack === a0 + 10 && s.contraband.watch === 0, 'a new collection can be vaulted')
 // An old save without the new fields still loads
-const old = JSON.parse(JSON.stringify(fresh())); delete old.aura; delete old.event
+const Cl = await import('../src/game/clan.js')
+let old = fresh(); old.cash = 1e6; old = Cl.foundClan(old, 'Old Family', 'OLD', null)
+old = JSON.parse(JSON.stringify(old)); delete old.aura; delete old.event; delete old.clan.turf.miami
+ok(E.migrate(old).clan.turf.miami?.rival, 'an older Family gets the new districts on its turf map')
+// Late game
+let late = fresh(60)
+ok(E.districtLock(late, 'miami')?.reason === 'boss', 'Miami stays shut until the Border boss is beaten')
+late.bosses.border = { hp: 0, defeated: true }
+ok(E.districtUnlocked(late, 'miami') && !E.districtUnlocked(late, 'monaco'), 'Miami opens after the Border, Monaco does not')
+ok(DISTRICTS.every((d) => existsSync(`public/art/places/${d.id}.jpg`) && existsSync(`public/art/people/boss_${d.id}.jpg`)), 'every district and boss has art')
 ok(E.tick(E.migrate(old), Date.now() + 5000).level === 30, 'an older save still loads')
 
 // Weekly events
