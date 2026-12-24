@@ -112,7 +112,7 @@ export async function startFamilyBoss(t, me, s, bossId) {
   const power = members.reduce((n, r) => n + E.derive(E.migrate(r.state)).pAtk, E.derive(s).pAtk)
   const hp = Math.round(Math.max(60, power) * b.hits)
   await t.query(`INSERT INTO family_bosses (leader_id, boss, hp, max_hp, ends) VALUES ($1, $2, $3, $3, now() + interval '${FAMILY_BOSS.hours} hours')`, [me, b.id, hp])
-  feed(s, null, `${b.name} has been called out! ${FAMILY_BOSS.hours} hours to finish him.`, 'war')
+  feed(s, null, `${b.name} has been called out! ${FAMILY_BOSS.hours} hours to finish the job.`, 'war')
   E.toast(s, `${b.name} is here. Everyone in the Family can attack.`, 'level')
   return { ok: true }
 }

@@ -130,13 +130,13 @@ b = await state(B); a = await state(A); b = await state(B)
 ok(a.clan.war?.result?.won && b.gold === goldB + 25 || b.gold > goldB, `members share the win (+${b.gold - goldB} Gold)`)
 
 // ---- Family boss ----
-r = await post(B, '/api/family/boss/start', { boss: 'kennel' }); ok(r.status === 400, 'only the head of the Family calls out a boss', r.error)
+r = await post(B, '/api/family/boss/start', { boss: 'hammer' }); ok(r.status === 400, 'only the head of the Family calls out a boss', r.error)
 const xp = (await state(A)).clan.xp
 await edit('ann', (s) => { s.clan.xp = 0 })
-r = await post(A, '/api/family/boss/start', { boss: 'dragon' }); ok(r.status === 400, 'the big bosses need family levels', r.error)
+r = await post(A, '/api/family/boss/start', { boss: 'madam' }); ok(r.status === 400, 'the big bosses need family levels', r.error)
 await edit('ann', (s) => { s.clan.xp = xp })
-r = await post(A, '/api/family/boss/start', { boss: 'kennel' }); ok(r.status === 200 && r.state.familyBoss?.hp > 0, 'Ann calls out the Kennel Master', r.error)
-r = await post(A, '/api/family/boss/start', { boss: 'kennel' }); ok(r.status === 400, 'one Family boss at a time')
+r = await post(A, '/api/family/boss/start', { boss: 'hammer' }); ok(r.status === 200 && r.state.familyBoss?.hp > 0, 'Ann calls out Frankie the Hammer', r.error)
+r = await post(A, '/api/family/boss/start', { boss: 'hammer' }); ok(r.status === 400, 'one Family boss at a time')
 r = await post(D, '/api/family/boss/hit'); ok(r.status === 400, 'outsiders can\'t hit it')
 n = 0
 do { for (const [t, name] of [[A, 'ann'], [B, 'ben']]) { await refill(name); r = await post(t, '/api/family/boss/hit'); if (r.state?.familyBoss?.defeated) break } n++ } while (r.status === 200 && !r.state.familyBoss.defeated && n < 60)
@@ -144,7 +144,7 @@ ok(r.state?.familyBoss?.defeated, `Ann and Ben beat it together (${n} rounds)`, 
 const g0 = (await state(B)).gold
 r = await post(B, '/api/family/boss/claim'); ok(r.status === 200 && r.state.gold === g0 + 8, 'Ben collects his reward', r.error)
 r = await post(B, '/api/family/boss/claim'); ok(r.status === 400, 'only once')
-r = await post(A, '/api/family/boss/start', { boss: 'kennel' }); ok(r.status === 400, 'the next boss needs time')
+r = await post(A, '/api/family/boss/start', { boss: 'hammer' }); ok(r.status === 400, 'the next boss needs time')
 // Leaving
 r = await post(B, '/api/family/leave'); ok(r.status === 200 && r.state.clan?.name === 'Ben Family' && !r.state.membership, 'Ben leaves and gets his own Family back', r.error)
 ok((await state(A)).clan.roster.length === 0, 'Ann\'s list is empty again')

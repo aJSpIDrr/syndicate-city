@@ -125,7 +125,7 @@ export const realSlots = (familyLevel) => REAL.baseSlots + familyLevel
 // Family bosses: the whole Family fights one enemy together. hits = roughly how many hits per person it takes.
 export const FAMILY_BOSS = { hours: 48, energy: 10, stamina: 2, cooldownHours: 20, minHits: 3 }
 export const FAMILY_BOSSES = [
-  { id: 'kennel', name: 'The Kennel Master', blurb: 'He breeds attack dogs for every crew that pays.', familyLevel: 1, cost: 25000, hits: 12, reward: { gold: 8, cash: 2500, xp: 400 } },
-  { id: 'undertaker', name: 'The Undertaker', blurb: 'Nobody has seen his face twice.', familyLevel: 3, cost: 150000, hits: 25, reward: { gold: 16, cash: 6000, xp: 1200 } },
-  { id: 'dragon', name: 'The Dragon of Macau', blurb: 'He owns the sea, and everyone who sails on it.', familyLevel: 6, cost: 750000, hits: 45, reward: { gold: 30, cash: 15000, xp: 3000 } },
+  { id: 'hammer', name: 'Frankie "The Hammer" Doyle', blurb: 'A washed-up boxer who breaks bones for a living.', familyLevel: 1, cost: 25000, hits: 12, reward: { gold: 8, cash: 2500, xp: 400 } },
+  { id: 'shadow', name: 'Sal "The Shadow" Greco', blurb: 'A hired killer. Nobody has seen his face twice.', familyLevel: 3, cost: 150000, hits: 25, reward: { gold: 16, cash: 6000, xp: 1200 } },
+  { id: 'madam', name: 'Madam Zhao of Macau', blurb: 'She owns the casinos, the harbor and most of the judges.', familyLevel: 6, cost: 750000, hits: 45, reward: { gold: 30, cash: 15000, xp: 3000 } },
 ]

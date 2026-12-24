@@ -25,6 +25,7 @@ work in small steps, test each one and commit after it. Pushing to `main` update
 - Every player-visible change: add an entry at the top of `src/data/changelog.js`.
 - Art: `public/art/**`, wired in `src/assetMap.js` (`ASSET_MAP`); missing art falls back to SVG. New art arrives in the
   Drive Art folder; `docs/ART_LIST.md` lists sizes.
+- Enemies are always mafia-type people: no animals, monsters or supernatural figures (statues and emblems as items are fine).
 - Original content only: no real people's names (the Sinaloa mentor is Don Aurelio).
 - Never commit secrets (Neon URL, Resend key go in Render env vars). Hosting steps: `docs/DEPLOY.md`.
 - Signature weapon Mk. N unlocks at faction Rank N (`SIG_TIERS` built from `RANK_LEVELS`).

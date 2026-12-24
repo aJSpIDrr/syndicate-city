@@ -124,7 +124,7 @@ export function FamilyBoss({ s }) {
               </div>
             </div>
           ))}
-          <p className="text-[11px] text-stone-500 sm:col-span-3">Paid from the treasury. The more real members you have, the more health he has, and everyone gets the full reward.</p>
+          <p className="text-[11px] text-stone-500 sm:col-span-3">Paid from the treasury. The more real members you have, the tougher the boss, and everyone gets the full reward.</p>
         </div>
       ) : <p className="mt-2 text-[12px] text-stone-400">The head of your Family can call out the next boss.</p>)}
     </Section>
