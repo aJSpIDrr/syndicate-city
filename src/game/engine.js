@@ -8,6 +8,7 @@ import { clanPerks, clanTick, clanEvent, familyDistricts } from './clan.js'
 import { hqPerks, hqTick, ensureHq } from './hq.js'
 import { TURF, RIVAL_CLANS } from '../data/clan.js'
 import { setPerks, rollSetPiece } from './sets.js'
+import { mansionPerks } from './mansion.js'
 import { invasionPerks, invasionTick, spinReels, maybeAmbush } from './invasion.js'
 import { eventPerks, scoreEvent, eventClaimable } from './events.js'
 
@@ -94,6 +95,8 @@ export function newGame(bossName, factionId) {
     clan: null,
     orders: {},
     districtsOpen: {},
+    wardrobe: {}, wear: {},
+    mansion: {}, partyAt: 0,
     promotion: null,
     toast: null,
   }
@@ -128,6 +131,10 @@ export function migrate(s) {
   s.perks ??= {}
   s.boosts ??= {}
   s.clan ??= null
+  s.wardrobe ??= {}
+  s.wear ??= {}
+  s.mansion ??= {}
+  s.partyAt ??= 0
   s.orders ??= {}
   if (!s.districtsOpen) { // progression rule added later: keep open any district the player already worked in
     s.districtsOpen = {}
@@ -186,6 +193,7 @@ export function perksOf(s) {
   for (const [k, v] of Object.entries(clanPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(hqPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(setPerks(s))) add(k, v)
+  for (const [k, v] of Object.entries(mansionPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(eventPerks())) add(k, v)
   for (const [k, v] of Object.entries(invasionPerks(s))) add(k, v)
   return out

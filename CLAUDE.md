@@ -9,7 +9,8 @@ work in small steps, test each one and commit after it. Pushing to `main` update
 - Game rules are pure JS shared by browser and server: `src/game/engine.js` (core), `clan.js` (Families), `hq.js`
   (HQ + Turf Wars), `gifts.js`, `actions.js` (whitelist `ACTIONS`, `DEV_ACTIONS`, `cleanArgs`).
 - Content: `src/data/*.js` (`content.js` jobs/items/districts/bosses/`SIG_TIERS`, `factions.js` ranks/`RANK_LEVELS`,
-  `hq.js`, `clan.js`, `changelog.js`, `lategame.js` districts 9-12, `sets.js`, `events.js` weekly events, `pvp.js`).
+  `hq.js`, `clan.js`, `changelog.js`, `lategame.js` districts 9-12, `sets.js`, `events.js` weekly events, `pvp.js`,
+  `style.js` Wardrobe looks (cosmetic only, `state.wear`), `mansion.js` rooms and party).
 - Server: `server/app.mjs` (Node http, bearer tokens, scrypt), `db.mjs` (pg when `DATABASE_URL` is set, else PGlite),
   `world.mjs` (shared world: zones, family_wars, hq_raids), `pvp.mjs` (fights, bounties, leaderboard), `families.mjs`
   (real Family members, Family bosses; a member's own Family waits in `state.clanParked`), `mail.mjs` (Resend). Production refuses to start without `DATABASE_URL`.
@@ -19,7 +20,7 @@ work in small steps, test each one and commit after it. Pushing to `main` update
   = `https://syndicate-city-eu.onrender.com`, Frankfurt, next to the Neon database). Otherwise offline (localStorage).
 
 ## Rules
-- Tests: `npm run test:server` (server, gifts, auth, world, speed, content, online, invasion tests; all must PASS). Balance bot: `node tools/sim.mjs <faction> <hours>`.
+- Tests: `npm run test:server` (server, gifts, auth, world, speed, content, online, invasion, style tests; all must PASS). Balance bot: `node tools/sim.mjs <faction> <hours>`.
   Check pacing with the sim after any balance change.
 - Save changes need a migration in `migrate()` (engine.js); never wipe saves. Saves have versions (`sigV` etc.).
 - Server saves use one-query load/save with a `rev` check (`quickPlayer`, `loadFast`/`saveFast` in world.mjs);

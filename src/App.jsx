@@ -24,9 +24,11 @@ import MissionsTab from './components/tabs/MissionsTab'
 import PerksTab from './components/tabs/PerksTab'
 import ClanTab from './components/tabs/ClanTab'
 import HqTab from './components/tabs/HqTab'
+import MansionTab from './components/tabs/MansionTab'
 import TurfTab from './components/tabs/TurfTab'
 import InvasionTab from './components/tabs/InvasionTab'
 import { clanBadge } from './game/clan'
+import { partyReady } from './game/mansion'
 import { invasionAt, isRush, invasionClaimable, endShootout } from './game/invasion'
 import { INVASIONS } from './data/invasions'
 import FxLayer from './fx/FxLayer'
@@ -37,7 +39,7 @@ import { useGameFx, Flashlight, Reels, Ambush } from './components/InvasionFx'
 
 const INTRO_KEY = 'syndicate-city-invasion-seen'
 
-const TAB_VIEWS = { family: FamilyTab, jobs: JobsTab, realestate: RealEstateTab, arsenal: ArsenalTab, fight: FightClubTab, vault: VaultTab, missions: MissionsTab, perks: PerksTab, clan: ClanTab, hq: HqTab, turf: TurfTab, invasion: InvasionTab }
+const TAB_VIEWS = { family: FamilyTab, jobs: JobsTab, realestate: RealEstateTab, arsenal: ArsenalTab, fight: FightClubTab, vault: VaultTab, missions: MissionsTab, perks: PerksTab, clan: ClanTab, hq: HqTab, mansion: MansionTab, turf: TurfTab, invasion: InvasionTab }
 
 export default function App() {
   const { state: s, derived: d, run, start, reset, restore, setServerState, online, pending, phase, user, auth, logout, retry } = useGame()
@@ -103,6 +105,7 @@ export default function App() {
     vault: COLLECTIONS.filter((c) => collectionReady(s, c)).length,
     missions: claimableCount(s),
     clan: clanBadge(s),
+    mansion: partyReady(s) ? 1 : 0,
     invasion: (theme ? 1 : 0) + invasionClaimable(s),
     fight: s.world && !s.world.defeated && !s.world.escaped ? 1 : 0,
   }
@@ -140,7 +143,7 @@ export default function App() {
       {!game && !film && <Ambush s={s} theme={theme} run={run} />}
       {film && <Film key={film.id} film={film} at={at} onClose={() => setFilm(null)} onDefend={() => { setFilm(null); setTab('invasion') }} />}
       {game && <Shootout key={game.at} theme={theme || at.inv?.id || 'whiteout'} front={game.front} wave={game.wave} onDone={(hits, hurt) => run(endShootout, hits, hurt)} onClose={() => setGame(null)} />}
-      <Toast toast={s.toast} />
+      <Toast toast={s.toast?.fx === 'party' ? null : s.toast} />
       <UpdateBanner />
     </div>
   )

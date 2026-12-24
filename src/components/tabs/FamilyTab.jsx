@@ -5,6 +5,7 @@ import { hireCost, spendSkill, hireCrew, money, fmt, MAX_FAMILY } from '../../ga
 import { auraOf } from '../../game/sets'
 import Avatar, { frameTier } from '../Avatar'
 import { Section, Stat } from '../ui'
+import Wardrobe from '../Wardrobe'
 
 const SKILLS = [
   { id: 'attack', label: 'Attack', icon: Swords, gain: '+1 Attack', cost: 1 },
@@ -25,7 +26,7 @@ export default function FamilyTab({ s, d, run }) {
       {/* Showcase */}
       <Section>
         <div className="flex flex-col gap-5 sm:flex-row">
-          <Avatar factionId={s.factionId} rank={d.rank} size={180} aura={auraOf(s)} className="mx-auto sm:mx-0" />
+          <Avatar factionId={s.factionId} rank={d.rank} size={180} aura={auraOf(s)} wear={s.wear} className={`mx-auto sm:mx-0 ${s.wear?.crown ? 'mt-12' : ''}`} />
           <div className="min-w-0 flex-1">
             <div className="label" style={{ color: f.accent }}>Rank {d.rank + 1} of 10 · {frameTier(d.rank).name} Frame</div>
             <h2 className="h-title mt-1 text-3xl">{rank.title}</h2>
@@ -54,6 +55,8 @@ export default function FamilyTab({ s, d, run }) {
           )}
         </div>
       </Section>
+
+      <Wardrobe s={s} d={d} run={run} />
 
       <div className="grid gap-3 lg:grid-cols-2">
         {/* Skill points */}

@@ -2,6 +2,20 @@
 // players see a "What's New" popup once when the top entry's id changes.
 export const CHANGELOG = [
   {
+    id: '1.30',
+    date: '2026-12-26',
+    title: 'Dressed to Kill',
+    items: [
+      'The Wardrobe: 47 looks for your boss. Painted frames, crowns, badges, nameplates, banners and glowing backdrops. Find it on the Boss tab.',
+      'Earn looks by levelling, fighting, taking down leaders and saving the city, or buy the rarest with Gold. Tap any look to try it on first. Looks never change your strength.',
+      'Boss cards: tap another player\'s portrait in the Fight Club, on the leaderboard or in your Family to see how they dress.',
+      'The Mansion: a new tab with seven rooms and 28 luxury pieces, from the High-Stakes Poker Table to the Lion Throne. Every finished room gives a permanent bonus.',
+      'Throw a mansion party once a day. Guests leave cash for every piece on show and Gold for every finished room.',
+      'Nine heavy Gold Exclusives from Level 40 to 100, including the Shark-Mouth Launcher, the Boardwalk Minigun and the Crimson Street Tank.',
+      'A new log-in screen.',
+    ],
+  },
+  {
     id: '1.29',
     date: '2026-12-25',
     title: 'City Under Attack',

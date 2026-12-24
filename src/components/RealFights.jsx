@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { RefreshCw, Swords, Flame, Crosshair, Star } from 'lucide-react'
-import { getFaction } from '../data/factions'
+import { getFaction, rankIndexForLevel } from '../data/factions'
 import { PVP, BOUNTY } from '../data/pvp'
 import { money, fmt, HOSPITAL_THRESHOLD } from '../game/engine'
 import { api, serverAct } from '../game/online'
 import Avatar from './Avatar'
+import { BossCardButton } from './BossCard'
 import { Section, Modal } from './ui'
 
 /** Other players you can fight right now (online only). */
@@ -25,7 +26,7 @@ export function RealBosses({ s, d, odds }) {
         const o = odds(d.pAtk, r.def * (1 - d.pen))
         return (
           <div key={r.username} className="row flex-wrap sm:flex-nowrap" style={r.payback ? { background: 'rgba(150,20,20,.12)' } : undefined}>
-            <Avatar factionId={r.faction} rank={r.rank} size={44} aura={r.aura} />
+            <BossCardButton boss={r}><Avatar factionId={r.faction} rank={r.rank} size={44} aura={r.aura} wear={r.wear} /></BossCardButton>
             <div className="min-w-0 flex-1">
               <div className="truncate font-bold text-stone-100">{r.name} <span className="text-[11px] font-normal text-pink-300">@{r.username}</span></div>
               <div className="truncate text-[11px]" style={{ color: f.accent }}>{f.ranks[r.rank].title} · Lv {r.level}</div>
@@ -77,7 +78,7 @@ export function RealBoard({ respect }) {
         {b?.top.map((p, i) => (
           <div key={p.username} className={`flex items-center gap-3 rounded-md px-2 py-1.5 text-sm ${p.me ? 'bg-white/10 font-bold' : ''}`}>
             <span className={`w-8 text-right tabular-nums ${i < 3 ? 'font-bold text-gold' : 'text-stone-400'}`}>#{i + 1}</span>
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: getFaction(p.faction).accent }} />
+            <BossCardButton boss={p}><Avatar factionId={p.faction} rank={rankIndexForLevel(p.level)} size={30} wear={p.wear} /></BossCardButton>
             <span className="min-w-0 flex-1 truncate text-stone-200">{p.tag && <span className="text-gold">[{p.tag}] </span>}{p.name}{p.me && ' (you)'}</span>
             <span className="text-[11px] text-stone-500">Lv {p.level}</span>
             <span className="tabular-nums text-stone-400">{fmt(p.me ? respect : p.respect)}</span>

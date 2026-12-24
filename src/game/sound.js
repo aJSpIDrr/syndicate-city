@@ -84,6 +84,7 @@ const SFX = {
   ding: (c) => { tone(c, { freq: 1568, type: 'triangle', dur: 0.4, vol: 0.1 }); tone(c, { freq: 2093, type: 'triangle', start: 0.06, dur: 0.5, vol: 0.07 }) },
   jackpot: (c) => { for (let i = 0; i < 22; i++) tone(c, { freq: [1047, 1319, 1568, 2093][i % 4], type: 'triangle', start: i * 0.075, dur: 0.2, vol: 0.085 }); for (let i = 0; i < 30; i++) noise(c, { start: 0.2 + i * 0.05, dur: 0.05, vol: 0.09, freq: 5000 + (i % 5) * 700, type: 'bandpass', q: 6 }) },
   ambush: (c) => { [155.6, 164.8, 233].forEach((f) => tone(c, { freq: f, type: 'sawtooth', cut: 1800, dur: 0.7, vol: 0.1 })); noise(c, { start: 0.15, dur: 0.09, vol: 0.3, freq: 2300, type: 'bandpass' }); noise(c, { start: 0.33, dur: 0.09, vol: 0.32, freq: 1600, type: 'bandpass' }) },
+  party: (c) => { SFX.victory(c); for (let i = 0; i < 6; i++) { tone(c, { freq: 500, slide: 1500, type: 'sine', start: 0.5 + i * 0.45, dur: 0.3, vol: 0.03 }); noise(c, { start: 0.8 + i * 0.45, dur: 0.6, vol: 0.28, freq: 1600, slide: 120 }) } },
   tick: (c) => tone(c, { freq: 1200, type: 'square', dur: 0.03, vol: 0.05 }),
   wind: (c) => noise(c, { dur: 3.2, vol: 0.2, freq: 350, slide: 900, type: 'bandpass', q: 2, attack: 1.2 }),
 }
@@ -99,6 +100,7 @@ export function playForToast(toast) {
   const t = toast.text || ''
   if (toast.spin) return play(toast.spin.id === 'jackpot' ? 'jackpot' : 'reel')
   if (toast.fx === 'saved') return play('victory')
+  if (toast.fx === 'party') return play('party')
   if (toast.fx === 'boss' || toast.fx === 'wave') return play('slam')
   if (toast.kind === 'level') return play('fanfare')
   if (toast.kind === 'error') return play('thud')

@@ -26,6 +26,8 @@ export function useGameFx(s) {
     if (t.fx === 'defend') { fx('sparks', { n: 26 }); fx('shake', { power: 5 }) }
     if (t.fx === 'freed') { fx('explode', { size: 1.2 }); fx('text', { text: 'TAKEN BACK!', color: '#FDE68A', big: true, x: innerWidth / 2, y: innerHeight * 0.4 }); fx('shake', { power: 10 }) }
     if (t.fx === 'wave' || t.fx === 'boss') { fx('flash', { a: 0.35 }); fx('shake', { power: 14 }); fx('explode'); fx('text', { text: t.fx === 'boss' ? 'THE BOSS IS HERE' : 'NEXT WAVE', color: '#FCA5A5', big: true, x: innerWidth / 2, y: innerHeight * 0.38 }) }
+    if (t.fx === 'look') { fx('rays', {}); fx('sparks', { n: 34 }) }
+    if (t.fx === 'room') { fx('rays', {}); fx('confetti', { n: 110 }) }
     if (t.fx === 'saved') { fx('rays', {}); fx('confetti', { n: 160 }); fx('text', { text: 'CITY SAVED!', color: '#FCD34D', big: true, x: innerWidth / 2, y: innerHeight * 0.38 }) }
   }, [s])
 }

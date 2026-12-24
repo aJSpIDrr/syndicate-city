@@ -5,13 +5,16 @@
 - City backgrounds, header banners and faction cards for all 6 factions
 - All 12 districts, all 6 properties, all 6 mentors, all 12 district bosses, 24 boss set pieces, 3 Family bosses
 - HQ: 5 building tiers + 20 rooms. Turf Wars: city map + 12 zone emblems
-- Most Black Market items, 21 new items, 7 of 8 contraband, 9 Gold Exclusives, 2 boss trophies, 2 World Enemy leaders
+- Most Black Market items, 21 new items, 7 of 8 contraband, Gold Exclusives, 2 boss trophies, 2 World Enemy leaders
 
-## Received but not used yet (ideas for future features)
-- Luxury pieces on the Contraband & Trophies sheet: lion chain, diamond watch, crown, goblet, lion ring
-- Sheets not yet opened: Mafia Clan Cosmetics, Syndicate Luxury Collection, Mafia Empire Unlockables, 4-piece boss sets,
-  Legendary Underworld Gear, Noir RPG Arsenal, Mafia Legends Ultimate Gear, Rewards Collection, Game Asset Collage, Game Art Atlas.
-  Tell me which feature you want them for (e.g. boss gear sets, cosmetics/profile frames, reward chests).
+- Wardrobe (update 1.30, `public/art/style/`): 7 portrait frames, 10 crowns, 8 badges, 10 nameplates, 6 banners, 6 backdrops
+- Mansion (update 1.30, `public/art/mansion/`): 28 luxury pieces and the mansion at night
+- 9 heavy Gold Exclusives (update 1.30) and the log-in picture (`public/art/login.jpg`)
+
+## Received but not used
+- Left out on purpose (no creatures in the game): dragons, wolf, panther, tiger, dogs, raven, phoenix, hooded figures and the reaper statue
+- Spare weapons and vehicles on the Legendary Underworld Gear, Noir RPG Arsenal and Ultimate Gear sheets (samurai armor, flamethrower, grenades, throwing knives, attack helicopter, supercars)
+- Mafia Empire Unlockables: dynamite timer, earpiece, vault door
 
 ## Weekend invasions (update 1.29, new)
 The game uses pictures it already has until these arrive. All people are mafia-type humans.

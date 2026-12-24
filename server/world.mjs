@@ -64,9 +64,9 @@ const WAR_SELECT = `SELECT fw.*, o.state->'clan'->>'name' AS oname, o.state->'cl
 // Everything about the player's Family that is shared between real players: leader, members, requests and the Family boss
 const FAMILY_SELECT = `SELECT l.account_id AS leader_id, la.username, l.boss_name, l.faction, l.level,
     CASE WHEN l.account_id <> $1 THEN (l.state->'clan') - 'members' - 'recruits' - 'contracts' - 'heists' - 'heistLog' - 'turf' - 'war' - 'roles' - 'truce' END AS clan,
-    (SELECT coalesce(json_agg(json_build_object('username', a.username, 'name', p.boss_name, 'faction', p.faction, 'level', p.level, 'contributed', m.contributed) ORDER BY m.joined_at), '[]'::json)
+    (SELECT coalesce(json_agg(json_build_object('username', a.username, 'name', p.boss_name, 'faction', p.faction, 'level', p.level, 'wear', p.state->'wear', 'contributed', m.contributed) ORDER BY m.joined_at), '[]'::json)
       FROM family_members m JOIN players p ON p.account_id = m.account_id JOIN accounts a ON a.id = m.account_id WHERE m.leader_id = l.account_id) AS roster,
-    (SELECT coalesce(json_agg(json_build_object('username', a.username, 'name', p.boss_name, 'faction', p.faction, 'level', p.level) ORDER BY r.created_at), '[]'::json)
+    (SELECT coalesce(json_agg(json_build_object('username', a.username, 'name', p.boss_name, 'faction', p.faction, 'level', p.level, 'wear', p.state->'wear') ORDER BY r.created_at), '[]'::json)
       FROM family_requests r JOIN players p ON p.account_id = r.account_id JOIN accounts a ON a.id = r.account_id WHERE r.leader_id = $1) AS requests,
     (SELECT json_build_object('id', b.id, 'boss', b.boss, 'hp', b.hp, 'max', b.max_hp, 'started', b.started, 'ends', b.ends, 'defeated', b.defeated_at IS NOT NULL,
         'hits', (SELECT coalesce(json_agg(json_build_object('name', p.boss_name, 'damage', h.damage, 'hits', h.hits, 'me', h.account_id = $1, 'claimed', h.claimed) ORDER BY h.damage DESC), '[]'::json)
