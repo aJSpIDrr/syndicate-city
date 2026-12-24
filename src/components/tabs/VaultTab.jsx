@@ -1,7 +1,7 @@
 import { Check, Coins, Package } from 'lucide-react'
 import { CONTRABAND, COLLECTIONS, RARITY, ITEMS, BOSSES, DISTRICTS, WORLD_ENEMIES, getContraband, getItem } from '../../data/content'
 import { vaultCollection, collectionReady, openCrate, GOLD_PRICES } from '../../game/engine'
-import { BOSS_SETS, PIECES, pieceId } from '../../data/sets'
+import { BOSS_SETS, PIECES, pieceId, SET_MIN_LEVEL } from '../../data/sets'
 import { hasPiece, setPieces, setComplete, setAura } from '../../game/sets'
 import { Section, ItemArt } from '../ui'
 
@@ -87,7 +87,7 @@ function BossSets({ s, run }) {
   const done = BOSS_SETS.filter((b) => setComplete(s, b.id))
   return (
     <Section title="Boss Sets" right={<span className="text-[11px] text-stone-400">{done.length}/{BOSS_SETS.length} complete</span>}>
-      <p className="mb-3 text-[12px] text-stone-400">Each World Enemy gang carries the 4-piece set of its faction. Take down the leader for a good chance at a piece you don't have. Finish a set for a permanent bonus, an aura and an achievement.</p>
+      <p className="mb-3 text-[12px] text-stone-400">Each World Enemy gang carries the 4-piece set of its faction. From Level {SET_MIN_LEVEL}, take down the leader for a good chance at a piece you don't have. Finish a set for a permanent bonus, an aura and an achievement.</p>
       <div className="grid gap-3 lg:grid-cols-2">
         {BOSS_SETS.map((b) => {
           const have = setPieces(s, b.id).length

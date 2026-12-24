@@ -39,3 +39,23 @@ const a0 = s.bonus.attack; s = E.vaultCollection(s, 'gentleman'); ok(s.bonus.att
 // An old save without the new fields still loads
 const old = JSON.parse(JSON.stringify(fresh())); delete old.aura; delete old.event
 ok(E.tick(E.migrate(old), Date.now() + 5000).level === 30, 'an older save still loads')
+
+// Weekly events
+const Ev = await import('../src/game/events.js')
+const { EVENTS, EVENT_GOALS } = await import('../src/data/events.js')
+const now0 = Date.now
+const monday = Date.UTC(2026, 11, 28)
+Date.now = () => monday + 1000
+ok(Ev.eventEnds() - Date.now() <= 7 * 86400000 && Ev.currentEvent(monday - 1) !== Ev.currentEvent(monday), 'a new event starts on Monday')
+ok(new Set(EVENTS.map((_, i) => Ev.currentEvent(monday + i * 7 * 86400000).id)).size === EVENTS.length, 'every event gets its turn')
+ok(EVENTS.every((e) => getItem(e.item) && existsSync(`public/art/loot/${e.item}.jpg`)), 'every event has a prize with art')
+s = fresh(10); s.energy = 100
+s = E.doJob(s, 'hustle')
+ok(s.event.points === 2 * Ev.currentEvent().points.job, `a job scores event points (${s.event.points})`)
+ok(Ev.claimEventGoal(s, 0) === s, 'no reward before the goal')
+s.event.points = 99999; const g0 = s.gold
+for (let i = 0; i < EVENT_GOALS.length; i++) { s = Ev.claimEventGoal(s, i); s = Ev.claimEventGoal(s, i) }
+ok(s.gold - g0 === EVENT_GOALS.reduce((t, g) => t + g.gold, 0) && s.inventory[Ev.currentEvent().item] === 1, 'each goal pays once, the last gives the item')
+Date.now = () => monday + 8 * 86400000
+ok(Ev.eventProgress(s).points === 0 && Ev.eventClaimable(s) === 0, 'points start again the next week')
+Date.now = now0

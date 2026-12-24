@@ -1,5 +1,6 @@
 // HQ and city Turf Wars engine. Rivals are AI bosses for now; the data shapes (owner, garrison,
 // defense) are kept simple so real players can take their place once the game has a server.
+import { scoreEvent } from './events.js'
 import { FACTIONS, rankIndexForLevel } from '../data/factions.js'
 import { getItem } from '../data/content.js'
 import { HQ_TIERS, HQ_ROOMS, ROOM_MAX, roomCost, HQ_RAID, ZONES, TURF_WAR } from '../data/hq.js'
@@ -190,6 +191,7 @@ export function attackZone(state, zoneId) {
   s.energy -= TURF_WAR.energy
   s.stamina -= TURF_WAR.stamina
   bump(s, 'turfHits')
+  scoreEvent(s, 'turf')
   const ratio = clamp((d.pAtk * (1 + (d.perks.turfAtk || 0))) / Math.max(1, zoneStrength(s, z, d) * (1 - d.pen)), 0.25, 2)
   const crit = Math.random() < d.crit
   const dmg = Math.round(rand(12, 22) * ratio * (crit ? 1.5 : 1))

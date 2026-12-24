@@ -6,6 +6,7 @@ import {
   CLAN, SPECIALTIES, ROLES, CLAN_UPGRADES, upgradeCost, RIVAL_CLANS, TURF, WAR, HEISTS, CONTRACTS, CHATTER,
   standingFor, WAR_MIN_RANK, MEMBER_LEVEL_HOURS,
 } from '../data/clan.js'
+import { scoreEvent } from './events.js'
 import { rand, randInt, pick, clamp, clone, log, toast, money, gainXp, rivalName, derive } from './engine.js'
 
 const H = 3600000
@@ -238,6 +239,7 @@ export function pushTurf(state, districtId) {
   t.control = Math.min(100, t.control + gain)
   addClanXp(s, 5)
   clanEventIn(s, 'turf', 1)
+  scoreEvent(s, 'turf')
   warPoints(s, 2)
   gainXp(s, 3)
   const rival = RIVAL_CLANS.find((r) => r.id === t.rival)

@@ -1,4 +1,5 @@
 import { RANK_LEVELS } from './factions.js'
+import { EVENT_ITEMS } from './events.js'
 import { BOSS_SETS, PIECES, pieceId, SET_ITEMS, EXTRA_CONTRABAND, EXTRA_COLLECTIONS, EXTRA_JOB_LOOT, LOOT_CHANCE } from './sets.js'
 // Game content tables (GDD §3, §6). Jobs marked `spec: true` come straight from the GDD;
 // the others were added so every district has a short job chain.
@@ -189,7 +190,7 @@ ITEMS.push(
   trophy('t_gunship', 'vehicle', 'Cartel Gunship', 90, 70, 'helicopter'),
 )
 
-ITEMS.push(...SET_ITEMS)
+ITEMS.push(...SET_ITEMS, ...EVENT_ITEMS)
 
 // ---- District bosses: unlock once every job in the district has Bronze mastery ----
 export const BOSSES = {

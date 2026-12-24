@@ -1,5 +1,5 @@
 // Boss sets: which pieces you own, the bonuses of finished sets, and piece drops from World Enemies.
-import { BOSS_SETS, PIECES, pieceId, getSet, SET_DROP } from '../data/sets.js'
+import { BOSS_SETS, PIECES, pieceId, getSet, SET_DROP, SET_MIN_LEVEL } from '../data/sets.js'
 import { getItem } from '../data/content.js'
 import { clone, log, toast, pick } from './engine.js'
 
@@ -16,6 +16,7 @@ export function setPerks(s) {
 
 /** Maybe drop a missing piece of this faction's set. Changes `s`; returns the item or null. */
 export function rollSetPiece(s, faction, kind, loot = 0) {
+  if (s.level < SET_MIN_LEVEL) return null
   if (Math.random() >= SET_DROP[kind] * (1 + loot)) return null
   const missing = PIECES.map((p) => pieceId(faction, p)).filter((id) => !hasPiece(s, id))
   if (!missing.length) return null

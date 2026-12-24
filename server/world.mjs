@@ -7,6 +7,7 @@ import { DISTRICTS } from '../src/data/content.js'
 import { TURF, WAR, RIVAL_CLANS } from '../src/data/clan.js'
 import { zoneStrength, zoneDefense, hqDefense, zoneUnlocked, ensureHq } from '../src/game/hq.js'
 import { clanLevel, addClanXp } from '../src/game/clan.js'
+import { scoreEvent } from '../src/game/events.js'
 import { rankIndexForLevel } from '../src/data/factions.js'
 
 export const WORLD_SCHEMA = [
@@ -200,6 +201,7 @@ export async function attackShared(t, accountId, s, map, zoneId) {
   const dmg = Math.round(rand(12, 22) * ratio * (crit ? 1.5 : 1))
   const left = Math.max(0, strength - dmg)
   E.bump(s, city ? 'turfHits' : 'familyPushes')
+  scoreEvent(s, 'turf')
   if (s.clan?.war && !s.clan.war.result) s.clan.war.us += 2
   E.gainXp(s, 4 + Math.floor((z.level || 1) / 3))
   s.health = Math.max(0, s.health - Math.round(rand(4, 10) / Math.max(0.5, ratio)))

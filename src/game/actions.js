@@ -4,6 +4,7 @@ import * as E from './engine.js'
 import * as C from './clan.js'
 import * as Q from './hq.js'
 import { setAura } from './sets.js'
+import { claimEventGoal } from './events.js'
 
 export const ACTIONS = {
   doJob: E.doJob, doJobRepeat: E.doJobRepeat, hireCrew: E.hireCrew, spendSkill: E.spendSkill,
@@ -20,7 +21,7 @@ export const ACTIONS = {
   upgradeHq: Q.upgradeHq, buildRoom: Q.buildRoom, equipHqGear: Q.equipHqGear, unequipHqGear: Q.unequipHqGear,
   collectSafe: Q.collectSafe, refreshRivalHqs: Q.refreshRivalHqs, raidHq: Q.raidHq, attackZone: Q.attackZone,
   fortifyZone: Q.fortifyZone, collectTurf: Q.collectTurf,
-  setAura,
+  setAura, claimEventGoal,
 }
 export const DEV_ACTIONS = { devLevels: E.devLevels, devGold: E.devGold, devCash: E.devCash }
 

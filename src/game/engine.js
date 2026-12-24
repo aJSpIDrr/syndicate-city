@@ -8,6 +8,7 @@ import { clanPerks, clanTick, clanEvent, heldDistricts } from './clan.js'
 import { hqPerks, hqTick, ensureHq } from './hq.js'
 import { TURF } from '../data/clan.js'
 import { setPerks, rollSetPiece } from './sets.js'
+import { eventPerks, scoreEvent, eventClaimable } from './events.js'
 
 export const SAVE_KEY = 'syndicate-city-save-v1'
 export const SAVE_VERSION = 1
@@ -182,6 +183,7 @@ export function perksOf(s) {
   for (const [k, v] of Object.entries(clanPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(hqPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(setPerks(s))) add(k, v)
+  for (const [k, v] of Object.entries(eventPerks())) add(k, v)
   return out
 }
 
@@ -417,6 +419,7 @@ export function doJob(state, jobId) {
   }
   s.mastery[job.id] = m
   clanEvent(s, 'job')
+  scoreEvent(s, 'job', job.energy)
   toast(s, `${job.name}: ${parts.join(' · ')}`, 'win')
   gainXp(s, xp)
   return s
@@ -676,6 +679,7 @@ export function attackRival(state, rivalId) {
     s.health = Math.max(0, s.health - taken)
     s.stats.fightsWon++
     clanEvent(s, 'fight')
+    scoreEvent(s, 'fight')
     msg = `${crit ? 'CRITICAL! ' : ''}${isRevenge ? 'REVENGE! ' : ''}You beat ${r.name} and took ${money(stolen)}. +${xp} XP, -${taken} HP.`
     if (isRevenge) s.revenge = s.revenge.filter((x) => x.id !== r.id)
     // Fight Club exclusive contraband drop
@@ -786,7 +790,7 @@ export function achievementProgress(s, a) {
   return { value: Math.min(v, a.target), done: v >= a.target, claimed: !!s.achievements[a.id] }
 }
 export function claimableCount(s) {
-  return ACHIEVEMENTS.filter((a) => !s.achievements[a.id] && a.value(s) >= a.target).length + (dailyStatus(s).ready ? 1 : 0) + ordersClaimable(s)
+  return ACHIEVEMENTS.filter((a) => !s.achievements[a.id] && a.value(s) >= a.target).length + (dailyStatus(s).ready ? 1 : 0) + ordersClaimable(s) + eventClaimable(s)
 }
 export function claimAchievement(state, id) {
   const a = ACHIEVEMENTS.find((x) => x.id === id)
@@ -854,6 +858,7 @@ export function attackBoss(state, districtId) {
   s.bosses[districtId] = bs
   bump(s, 'bossHits')
   clanEvent(s, 'boss')
+  scoreEvent(s, 'boss')
   gainXp(s, xp)
   return s
 }
@@ -1011,6 +1016,7 @@ export function attackWorld(state) {
   w.damage += dmg
   bump(s, 'worldHits')
   clanEvent(s, 'world')
+  scoreEvent(s, 'world')
   s.health = Math.max(0, s.health - taken)
   let xp = 4 + Math.floor(s.level / 2)
   let msg = `${crit ? 'CRITICAL! ' : ''}You hit ${target.unit.name} for ${fmt(dmg)}${turf > 1 ? ' (home turf)' : ''}. -${taken} HP.`
