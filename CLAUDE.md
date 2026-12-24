@@ -16,11 +16,12 @@ work in small steps, test each one and commit after it. Pushing to `main` update
   (real Family members, Family bosses; a member's own Family waits in `state.clanParked`), `mail.mjs` (Resend). Production refuses to start without `DATABASE_URL`.
 - Weekend invasions (Fri 18:00 to Sun 22:00 UTC, four take turns): `src/data/invasions.js`, `src/game/invasion.js`; screens `InvasionTab`, `Shootout`,
   `Cinematic`, `InvasionFx`; canvas effects `src/fx/`; synth sound and music `src/game/sound.js`. Try one offline: `npm run dev`, then add `?invasion=whiteout`.
+- PC side panels (from 1280px one, from 1500px two): `SidePanels.jsx`, choices in `src/game/sides.js`; `.wide` and `.page-sides` in index.css.
 - Online mode when `VITE_API_URL` is set, or on github.io/onrender.com hosts (`DEFAULT_API` in `src/game/online.js`
   = `https://syndicate-city-eu.onrender.com`, Frankfurt, next to the Neon database). Otherwise offline (localStorage).
 
 ## Rules
-- Tests: `npm run test:server` (server, gifts, auth, world, speed, content, online, invasion, style tests; all must PASS). Balance bot: `node tools/sim.mjs <faction> <hours>`.
+- Tests: `npm run test:server` (server, gifts, auth, world, speed, content, online, invasion, style, sides tests; all must PASS). Balance bot: `node tools/sim.mjs <faction> <hours>`.
   Check pacing with the sim after any balance change.
 - Save changes need a migration in `migrate()` (engine.js); never wipe saves. Saves have versions (`sigV` etc.).
 - Server saves use one-query load/save with a `rev` check (`quickPlayer`, `loadFast`/`saveFast` in world.mjs);

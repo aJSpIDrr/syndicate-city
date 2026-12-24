@@ -7,7 +7,7 @@ import { RealBosses, RealBoard } from '../RealFights'
 import { ONLINE } from '../../game/online'
 import { Section, Stat, Bar } from '../ui'
 
-function odds(my, their) {
+export function odds(my, their) {
   const r = my / Math.max(1, their)
   if (r > 1.35) return { label: 'Easy', color: '#4ADE80' }
   if (r > 1.05) return { label: 'Favored', color: '#A3E635' }

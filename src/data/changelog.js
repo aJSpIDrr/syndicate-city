@@ -2,6 +2,18 @@
 // players see a "What's New" popup once when the top entry's id changes.
 export const CHANGELOG = [
   {
+    id: '1.31',
+    date: '2026-12-26',
+    title: 'The Whole Desk',
+    items: [
+      'On a PC, the empty sides now work for you. The panels stay on screen on every tab.',
+      'Left side, Quick Moves: the best jobs for mastery, Exp and cash, the next boss, the World Enemy and a rival you can beat, each with its own button. Bank your cash and collect all your income there too.',
+      'Right side: rewards ready to collect, your next goals, timers for everything, and the latest news.',
+      'All the tabs now fit in one row on wide screens, with no scrolling.',
+      'Smaller PC screens get one panel. Phones look the same as before.',
+    ],
+  },
+  {
     id: '1.30',
     date: '2026-12-26',
     title: 'Dressed to Kill',

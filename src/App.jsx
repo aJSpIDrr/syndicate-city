@@ -10,6 +10,7 @@ import Login from './components/Login'
 import GiftModal from './components/GiftModal'
 import UpdateBanner from './components/UpdateBanner'
 import Header from './components/Header'
+import { SidePanels, useSides, useHeadHeight } from './components/SidePanels'
 import { TABS } from './components/tabs.js'
 import { Toast } from './components/ui'
 import { PromotionModal, StoreModal, BankModal, LogModal, SettingsModal, DoctorModal, UpdatesModal } from './components/Modals'
@@ -46,6 +47,8 @@ export default function App() {
   const [tab, showTab] = useState('jobs')
   const setTab = (t) => { if (t !== tab) play('tab'); showTab(t) }
   const [modal, setModal] = useState(null)
+  const sides = useSides() // how many side panels fit: 0 on phones and tablets, 1 on small PCs, 2 on wide ones
+  const headRef = useHeadHeight()
   // Update history: remember (per browser) the newest update the player has seen
   const SEEN_KEY = 'syndicate-city-seen-update'
   const [seenUpdate, setSeenUpdate] = useState(() => { try { return localStorage.getItem(SEEN_KEY) } catch { return LATEST_UPDATE } })
@@ -123,11 +126,15 @@ export default function App() {
       }),
     }}>
       {pending && <div className="loading-bar" role="status" aria-label="Working" />}
-      <Header s={s} d={d} tab={tab} setTab={setTab} onOpen={open} badges={badges} newUpdate={seenUpdate !== LATEST_UPDATE} online={online} />
-      <main id="stage" className="mx-auto max-w-[1000px] px-2 pt-3 sm:px-3">
-        <h1 className="mb-2 font-display text-xl font-bold uppercase tracking-wider text-stone-100">{TABS.find((t) => t.id === tab).label}</h1>
-        <View s={s} d={d} run={run} onTrailer={(id, replay) => setFilm({ id, trailer: !replay })} />
-      </main>
+      <Header headRef={headRef} s={s} d={d} tab={tab} setTab={setTab} onOpen={open} badges={badges} newUpdate={seenUpdate !== LATEST_UPDATE} online={online} />
+      <div className="page-sides wide mx-auto">
+        <SidePanels count={sides} s={s} d={d} run={run} onOpen={open}>
+          <main id="stage" className="mx-auto w-full max-w-[1000px] px-2 pt-3 sm:px-3 xl:px-0">
+            <h1 className="mb-2 font-display text-xl font-bold uppercase tracking-wider text-stone-100">{TABS.find((t) => t.id === tab).label}</h1>
+            <View s={s} d={d} run={run} onTrailer={(id, replay) => setFilm({ id, trailer: !replay })} />
+          </main>
+        </SidePanels>
+      </div>
 
       <PromotionModal s={s} run={run} />
       <StoreModal open={modal === 'store'} onClose={close} s={s} run={run} />
