@@ -7,12 +7,13 @@
 - HQ: 5 building tiers + 20 rooms. Turf Wars: city map + 12 zone emblems
 - Most Black Market items, 21 new items, 7 of 8 contraband, Gold Exclusives, 2 boss trophies, 2 World Enemy leaders
 
-- Wardrobe (update 1.30, `public/art/style/`): 7 portrait frames, 10 crowns, 8 badges, 10 nameplates, 6 banners, 6 backdrops
+- Wardrobe (update 1.30, `public/art/style/`): 10 crowns, 8 badges
 - Mansion (update 1.30, `public/art/mansion/`): 28 luxury pieces and the mansion at night
 - 9 heavy Gold Exclusives (update 1.30) and the log-in picture (`public/art/login.jpg`)
 
 ## Received but not used
 - Left out on purpose (no creatures in the game): dragons, wolf, panther, tiger, dogs, raven, phoenix, hooded figures and the reaper statue
+- Clan Cosmetics: painted portrait frames, nameplates, banners and backdrops. The owner found them too busy on the boss cards (2026-12-24)
 - Spare weapons and vehicles on the Legendary Underworld Gear, Noir RPG Arsenal and Ultimate Gear sheets (samurai armor, flamethrower, grenades, throwing knives, attack helicopter, supercars)
 - Mafia Empire Unlockables: dynamite timer, earpiece, vault door
 

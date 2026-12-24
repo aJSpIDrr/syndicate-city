@@ -1,5 +1,5 @@
 import { getFaction } from '../data/factions'
-import { avatarUrl, lookUrl } from '../assetMap'
+import { avatarUrl } from '../assetMap'
 import { getLook } from '../data/style'
 
 // Frame tiers (GDD §7.2): Iron → Brushed Steel → Enamel → Ornate Gold & Diamond.
@@ -16,7 +16,7 @@ const JACKETS = ['#4B3F33', '#3E3A36', '#4A4D52', '#2E3136', '#24272C', '#17191C
 /**
  * Evolving boss portrait. Uses the ASSET_MAP image when provided, otherwise a stylised SVG
  * whose clothing, accessories, backdrop and frame change with each of the 10 ranks.
- * `wear` = looks from the Wardrobe; a painted frame replaces the rank frame.
+ * `wear` = looks from the Wardrobe; only the edge shows here, so nothing covers the face.
  */
 export default function Avatar({ factionId, rank = 0, size = 72, locked = false, className = '', aura = null, wear = null }) {
   const f = getFaction(factionId)
@@ -24,10 +24,7 @@ export default function Avatar({ factionId, rank = 0, size = 72, locked = false,
   const tier = frameTier(rank)
   const url = avatarUrl(factionId, rank)
   const uid = `${factionId}-${rank}-${size}`
-  const worn = wear?.frame ? getLook('frame', wear.frame) : null
-  const crown = wear?.crown && getLook('crown', wear.crown)
-  const badge = wear?.badge && getLook('badge', wear.badge)
-  const [hl, ht, hr, hb] = worn?.hole || []
+  const edge = wear?.frame ? getLook('frame', wear.frame)?.edge : null
   const skin = SKIN[factionId]
   const has = (k) => st[k] !== undefined && rank >= st[k]
   const hat = st.hats[rank]
@@ -37,7 +34,7 @@ export default function Avatar({ factionId, rank = 0, size = 72, locked = false,
   if (factionId === 'triad' && rank >= 9) jacket = '#0E2E24'
   if (factionId === 'sinaloa' && rank === 5) jacket = '#ECE8DC'
   const hair = has('grey') ? '#B9B9B9' : '#1B1612'
-  const frame = {
+  const frame = edge ? { a: edge[1], b: edge[0], w: 4 } : {
     iron: { a: '#3B3E43', b: '#6B6F75', w: 4 },
     steel: { a: '#7C858E', b: '#D3D9DE', w: 4 },
     enamel: { a: f.enamel, b: '#E4C77A', w: 5 },
@@ -46,8 +43,7 @@ export default function Avatar({ factionId, rank = 0, size = 72, locked = false,
 
   return (
     <div className={`relative shrink-0 ${aura ? 'aura' : ''} ${className}`} style={{ width: size, height: size, ...(aura && { '--aura': aura.color, '--aura-size': `${Math.max(4, size / 9)}px` }) }} title={aura ? `${aura.name} aura` : undefined}>
-      <svg viewBox="0 0 100 100" width={size} height={size} className="block" role="img" aria-label={`${f.ranks[rank].title} portrait`}
-        style={worn ? { position: 'absolute', left: `${hl - 5}%`, top: `${ht - 5}%`, width: `${hr - hl + 10}%`, height: `${hb - ht + 10}%` } : undefined} preserveAspectRatio={worn ? 'xMidYMid slice' : undefined}>
+      <svg viewBox="0 0 100 100" width={size} height={size} className="block" role="img" aria-label={`${f.ranks[rank].title} portrait`}>
         <defs>
           <radialGradient id={`bg-${uid}`} cx="50%" cy="35%" r="75%">
             <stop offset="0%" stopColor={rank >= 6 ? f.accent : f.deep} stopOpacity={rank >= 6 ? 0.55 : 0.9} />
@@ -168,21 +164,18 @@ export default function Avatar({ factionId, rank = 0, size = 72, locked = false,
         </g>
 
         {/* Frame */}
-        {!worn && <rect x={frame.w / 2 + 1} y={frame.w / 2 + 1} width={100 - frame.w - 2} height={100 - frame.w - 2} rx="8" fill="none" stroke={`url(#fr-${uid})`} strokeWidth={frame.w} />}
-        {!worn && tier.key === 'enamel' && <rect x="8" y="8" width="84" height="84" rx="5" fill="none" stroke="#E4C77A" strokeWidth=".8" />}
-        {!worn && tier.key === 'gold' && [[6, 6], [94, 6], [6, 94], [94, 94]].map(([x, y], i) => (
+        <rect x={frame.w / 2 + 1} y={frame.w / 2 + 1} width={100 - frame.w - 2} height={100 - frame.w - 2} rx="8" fill="none" stroke={`url(#fr-${uid})`} strokeWidth={frame.w} />
+        {!edge && tier.key === 'enamel' && <rect x="8" y="8" width="84" height="84" rx="5" fill="none" stroke="#E4C77A" strokeWidth=".8" />}
+        {!edge && tier.key === 'gold' && [[6, 6], [94, 6], [6, 94], [94, 94]].map(([x, y], i) => (
           <path key={i} d={`M${x} ${y - 4} l4 4 l-4 4 l-4 -4 Z`} fill="#E8F6FF" stroke="#8A6D1F" strokeWidth=".6" />
         ))}
-        {!worn && tier.key === 'gold' && <path d="M42 4 l4 -3 l4 3 l4 -3 l4 3 v3 h-16 Z" fill="#F5D77A" stroke="#8A6D1F" strokeWidth=".5" />}
-        {!worn && tier.key === 'iron' && [[9, 9], [91, 9], [9, 91], [91, 91]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.3" fill="#8E9297" />)}
+        {!edge && tier.key === 'gold' && <path d="M42 4 l4 -3 l4 3 l4 -3 l4 3 v3 h-16 Z" fill="#F5D77A" stroke="#8A6D1F" strokeWidth=".5" />}
+        {!edge && tier.key === 'iron' && [[9, 9], [91, 9], [9, 91], [91, 91]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.3" fill="#8E9297" />)}
       </svg>
       {url && (
-        <img src={url} alt="" loading="lazy" className={`absolute object-cover ${worn ? 'object-top' : 'inset-[8%] h-[84%] w-[84%] rounded-md'}`}
-          style={{ ...(worn && { left: `${hl - 1}%`, top: `${ht - 1}%`, width: `${hr - hl + 2}%`, height: `${hb - ht + 2}%` }), ...(locked && { filter: 'grayscale(1) brightness(.45)' }) }} />
+        <img src={url} alt="" loading="lazy" className="absolute inset-[8%] h-[84%] w-[84%] rounded-md object-cover"
+          style={locked ? { filter: 'grayscale(1) brightness(.45)' } : undefined} />
       )}
-      {worn && <img src={lookUrl('frame', worn.id)} alt="" className="absolute inset-0 h-full w-full" />}
-      {crown && <img src={lookUrl('crown', crown.id)} alt="" className="pointer-events-none absolute left-1/2 top-0 w-[46%] -translate-x-1/2 -translate-y-[62%] drop-shadow-[0_2px_3px_rgba(0,0,0,.9)]" />}
-      {badge && <img src={lookUrl('badge', badge.id)} alt="" className="pointer-events-none absolute -bottom-[7%] -right-[7%] w-[36%] drop-shadow-[0_1px_3px_rgba(0,0,0,.9)]" />}
     </div>
   )
 }

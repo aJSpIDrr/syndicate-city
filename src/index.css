@@ -122,11 +122,6 @@ body { font-size: 13px; }
 .calm * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 
 /* ---------- Wardrobe and mansion ---------- */
-.boss-card { position: relative; overflow: hidden; border-radius: 10px; border: 2px solid color-mix(in srgb, var(--accent) 60%, black); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--deep) 80%, black), #050607 78%); }
-.boss-card-back { position: absolute; left: 50%; top: 50%; height: 112%; width: 100%; object-fit: cover; transform: translate(-50%, -50%); mix-blend-mode: screen; animation: back-glow 3.6s ease-in-out infinite; -webkit-mask-image: radial-gradient(ellipse at center, #000 55%, transparent 76%); mask-image: radial-gradient(ellipse at center, #000 55%, transparent 76%); }
-@keyframes back-glow { 0%, 100% { opacity: .75; filter: brightness(.9) } 50% { opacity: 1; filter: brightness(1.35) } }
-.boss-card-banner { position: absolute; top: 4px; width: 25%; transform-origin: 50% 0; animation: banner-sway 5s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.8)); }
-@keyframes banner-sway { 0%, 100% { transform: rotate(-1.2deg) } 50% { transform: rotate(1.2deg) } }
+.boss-card { padding: 3px; border-radius: 12px; background: linear-gradient(145deg, var(--edge-a), var(--edge-b) 45%, var(--edge-a) 60%, var(--edge-b)); box-shadow: 0 10px 24px rgba(0,0,0,.7); }
+.boss-card.aura { border-radius: 12px; }
 .mansion-owned { box-shadow: 0 0 12px rgba(212,175,55,.25); }
-@media (prefers-reduced-motion: reduce) { .boss-card-back, .boss-card-banner { animation: none; } }
-.calm .boss-card-back, .calm .boss-card-banner { animation: none; }

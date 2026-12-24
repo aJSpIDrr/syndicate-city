@@ -77,7 +77,7 @@ for (const id of ['miami', 'monaco', 'dubai', 'skyline']) {
 ASSET_MAP.familyBosses = Object.fromEntries(['hammer', 'shadow', 'madam'].map((id) => [id, `./art/loot/fb_${id}.jpg`]))
 ASSET_MAP.logo = './art/logo.png'
 ASSET_MAP.login = './art/login.jpg' // the four bosses at the table, behind the log-in box
-export const lookUrl = (slot, id) => `./art/style/${slot}_${id}.${slot === 'back' ? 'jpg' : 'webp'}`
+export const lookUrl = (slot, id) => `./art/style/${slot}_${id}.webp`
 export const mansionUrl = (id) => `./art/mansion/${id}.jpg`
 ASSET_MAP.worldLeaders = Object.fromEntries(['blackhand', 'ironcrown', 'redlotus', 'ninedragons', 'goldreef', 'fantasmas'].map((id) => [id, `./art/people/world_${id}.jpg`]))
 

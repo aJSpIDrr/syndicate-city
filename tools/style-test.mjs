@@ -18,9 +18,9 @@ const fresh = (lv = 1) => { let s = E.newGame('Tester', 'families'); if (lv > 1)
 
 // ---- data ----
 ok(new Set(LOOKS.map((l) => l.key)).size === LOOKS.length && LOOKS.every((l) => SLOTS.some((x) => x.id === l.slot)), 'every look has its own id and a real slot')
-ok(LOOKS.every((l) => file(lookUrl(l.slot, l.id))), 'every look has art', LOOKS.filter((l) => !file(lookUrl(l.slot, l.id))).map((l) => l.key))
+ok(LOOKS.filter((l) => ['crown', 'badge'].includes(l.slot)).every((l) => file(lookUrl(l.slot, l.id))), 'every crown and badge has art')
 ok(LOOKS.every((l) => (l.gold > 0) !== (!!l.need && !!l.test)), 'every look is either bought or earned')
-ok(LOOKS.filter((l) => l.slot === 'frame').every((l) => l.hole?.length === 4), 'every frame knows where the portrait goes')
+ok(LOOKS.filter((l) => l.slot === 'frame').every((l) => l.edge?.length === 2), 'every edge has its two colours')
 ok(new Set(MANSION_PIECES.map((p) => p.id)).size === 28 && MANSION_PIECES.every((p) => file(mansionUrl(p.id)) && (p.cash > 0) !== (p.gold > 0)), 'all 28 mansion pieces have art and one price')
 ok(MANSION_ROOMS.every((r) => Object.entries(r.perks).every(([k, v]) => formatPerk(k, v))), 'every room bonus is a known perk')
 ok(EXCLUSIVES.every((x) => ASSET_MAP.items[x.id] && file(ASSET_MAP.items[x.id])), 'every Gold Exclusive has art')
@@ -38,7 +38,7 @@ ok(W.buyLook(s, 'crown', 'velvet') === s, 'the same look is never paid for twice
 ok(W.buyLook(s, 'crown', 'diamond').gold === 20, 'too little Gold buys nothing')
 ok(JSON.stringify([E.derive(s).pAtk, E.derive(s).pDef, E.derive(s).maxEnergy]) === power, 'looks never change your strength')
 s = W.wearLook(s, 'crown', ''); ok(!s.wear.crown && W.ownsLook(s, LOOKS.find((l) => l.key === 'crown_velvet')), 'a look can be taken off and stays yours')
-s = W.wearLook(s, 'plate', 'prospect'); ok(s.wear.plate === 'prospect', 'the Prospect nameplate is free')
+s = W.wearLook(s, 'plate', 'prospect'); ok(s.wear.plate === 'prospect', 'the Prospect title is free')
 ok(W.wearLook(fresh(33), 'crown', 'gold').wear.crown === 'gold', 'Level 33 earns the Crown of the Streets')
 
 // ---- mansion ----
@@ -58,7 +58,7 @@ ok(M.throwParty(s) === s, 'one party a day')
 ok(M.partyReady({ ...s, partyAt: Date.now() - PARTY.everyHours * 3600000 - 1 }), 'the next day the doors open again')
 let full = fresh(60); full.cash = 1e9; full.gold = 1000
 for (const p of MANSION_PIECES) full = M.buyMansion(full, p.id)
-ok(M.roomsDone(full) === 7 && W.wearLook(full, 'plate', 'don').wear.plate === 'don', 'a full mansion earns the Don nameplate')
+ok(M.roomsDone(full) === 7 && W.wearLook(full, 'plate', 'don').wear.plate === 'don', 'a full mansion earns the Don title')
 const old = JSON.parse(JSON.stringify(fresh(20))); for (const k of ['wardrobe', 'wear', 'mansion', 'partyAt']) delete old[k]
 const m = E.tick(E.migrate(old), Date.now() + 5000)
 ok(m.level === 20 && m.mansion && m.wear && M.piecesOwned(m) === 0, 'an older save still loads')
@@ -79,9 +79,9 @@ const player = async (name) => {
 const A = await player('anna'), B = await player('bert')
 let r = await act(A, 'wearLook', 'crown', 'diamond'); ok(!r.state.wear.crown, 'online, a look you don\'t own is refused')
 r = await act(A, 'buyLook', 'frame', 'lions'); ok(r.state.wear.frame === 'lions', 'online, buying a look works', r.error)
-r = await call('GET', '/api/fight/targets', null, B); ok(r.targets.find((t) => t.username === 'anna')?.wear.frame === 'lions', 'the Fight Club shows her frame', r)
+r = await call('GET', '/api/fight/targets', null, B); ok(r.targets.find((t) => t.username === 'anna')?.wear.frame === 'lions', 'the Fight Club shows her edge', r)
 const real = Date.now; Date.now = () => real() + 61000 // the board refreshes once a minute
-r = await call('GET', '/api/leaderboard', null, B); ok(r.top.find((t) => t.username === 'anna')?.wear.frame === 'lions', 'the leaderboard shows her frame', r)
+r = await call('GET', '/api/leaderboard', null, B); ok(r.top.find((t) => t.username === 'anna')?.wear.frame === 'lions', 'the leaderboard shows her edge', r)
 await act(A, 'devCash', 5000000)
 await act(A, 'foundClan', 'Test Family', 'TST', null)
 await act(B, 'buyLook', 'badge', 'spade')
