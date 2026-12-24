@@ -32,7 +32,7 @@ function Stat({ icon: Icon, color, label, value, max, sub, action }) {
   )
 }
 
-export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, online }) {
+export default function Header({ headRef, s, d, tab, setTab, onOpen, badges, newUpdate, online }) {
   const f = getFaction(s.factionId)
   const need = xpForNext(s.level)
   const timer = (m, max) => (s[m] >= max ? 'Full' : `+${m === 'health' ? 2 : 1} in ${fmtTime(d.intervals[m] - s.regen[m])}`)
@@ -41,11 +41,11 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
   const injured = s.health < HOSPITAL_THRESHOLD
 
   return (
-    <header className="sticky top-0 z-30 shadow-[0_4px_12px_rgba(0,0,0,.6)]">
+    <header ref={headRef} className="sticky top-0 z-30 shadow-[0_4px_12px_rgba(0,0,0,.6)]">
       {/* Title banner */}
       <div className="hidden sm:block">
         <FactionBanner factionId={s.factionId} height={76} header>
-          <div className="mx-auto flex h-full max-w-[1000px] items-center gap-4 px-3">
+          <div className="mx-auto flex h-full wide items-center gap-4 px-3">
             <img src={ASSET_MAP.logo} alt="Syndicate City" className="h-14 w-auto drop-shadow-[0_3px_8px_rgba(0,0,0,.8)]" />
             <div className="hidden text-xs uppercase tracking-widest text-stone-300 md:block">{f.city} · {f.name}</div>
             <div className="ml-auto flex items-center gap-1">
@@ -79,7 +79,7 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
 
       {/* Stat strip */}
       <div className="border-y border-black bg-gradient-to-b from-[#2A2D33] to-[#17191D]">
-        <div className="mx-auto flex max-w-[1000px] items-stretch">
+        <div className="mx-auto flex wide items-stretch">
           <button onClick={() => setTab('family')} className="hidden shrink-0 items-center gap-2 border-r border-black/50 py-1 pl-2 pr-3 text-left sm:flex" aria-label="Open Boss & Ranks">
             <Avatar factionId={s.factionId} rank={d.rank} size={46} aura={auraOf(s)} wear={s.wear} />
             <div className="min-w-0">
@@ -104,7 +104,7 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
       {/* Weekend invasion alert: on while it runs, and as a warning the day before */}
       {(inv.live || inv.next.starts - Date.now() < 86400000) && tab !== 'invasion' && (
         <button onClick={() => setTab('invasion')} className={`block w-full border-b border-black text-left ${inv.live ? 'hazard' : 'bg-[#14161A]'}`}>
-          <div className="mx-auto flex max-w-[1000px] items-center gap-2 px-2 py-1.5 text-[12px] font-bold text-white">
+          <div className="mx-auto flex wide items-center gap-2 px-2 py-1.5 text-[12px] font-bold text-white">
             <Siren size={15} className="shrink-0 animate-pulse" style={{ color: shown.color }} />
             <span className="truncate">{inv.live ? `${shown.gang} are attacking the city!` : `${shown.gang} are on their way`}</span>
             <span className="ml-auto shrink-0 tabular-nums">{clock((inv.live ? inv.ends : inv.next.starts) - Date.now())}</span>
@@ -116,7 +116,7 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
       {/* World Enemy alert */}
       {s.world && !s.world.defeated && !s.world.escaped && tab !== 'fight' && (
         <button onClick={() => setTab('fight')} className="block w-full border-b border-black bg-gradient-to-r from-[#5A0F0F] via-[#3A0A0A] to-[#5A0F0F] text-left">
-          <div className="mx-auto flex max-w-[1000px] items-center gap-2 px-2 py-1 text-[12px]">
+          <div className="mx-auto flex wide items-center gap-2 px-2 py-1 text-[12px]">
             <Skull size={14} className="shrink-0 animate-pulse text-red-400" />
             <span className="hidden font-bold uppercase tracking-wider text-red-300 sm:inline">World Enemy</span>
             <span className="truncate text-stone-200">{worldTemplate(s.world).name} spotted in {DISTRICTS.find((x) => x.id === s.world.location).name}</span>
@@ -128,7 +128,7 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
       {/* Active boosts */}
       {activeBoosts(s).length > 0 && (
         <div className="border-b border-black bg-[#1A160B]">
-          <div className="mx-auto flex max-w-[1000px] flex-wrap items-center gap-1.5 px-2 py-1">
+          <div className="mx-auto flex wide flex-wrap items-center gap-1.5 px-2 py-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-gold">Boosts</span>
             {activeBoosts(s).map((b) => (
               <button key={b.id} onClick={() => setTab('perks')} className="rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-semibold text-gold">
@@ -141,14 +141,14 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
 
       {/* Tab bar */}
       <nav className="bg-[#0E0F12]">
-        <div className="mx-auto flex max-w-[1000px] gap-1 overflow-x-auto px-2 pt-1.5">
+        <div className="mx-auto flex wide gap-1 overflow-x-auto px-2 pt-1.5">
           {TABS.map((t) => {
             const active = tab === t.id
             return (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`relative flex shrink-0 items-center gap-1.5 rounded-t-md border border-b-0 px-3.5 py-2 text-[12px] font-bold uppercase tracking-wide transition ${active ? 'border-transparent text-ink' : 'border-[#2A2E35] bg-gradient-to-b from-[#2A2D33] to-[#1A1C20] text-stone-300 hover:text-white'}`}
+                className={`relative flex shrink-0 items-center gap-1.5 rounded-t-md border border-b-0 px-3.5 py-2 text-[12px] xl:px-[7px] min-[1500px]:px-[11px] min-[1700px]:px-3.5 font-bold uppercase tracking-wide transition ${active ? 'border-transparent text-ink' : 'border-[#2A2E35] bg-gradient-to-b from-[#2A2D33] to-[#1A1C20] text-stone-300 hover:text-white'}`}
                 style={active ? { background: `linear-gradient(180deg, color-mix(in srgb, ${f.accent} 75%, white), ${f.accent})` } : undefined}
               >
                 <t.icon size={15} />
