@@ -15,7 +15,7 @@ Then open the URL Vite prints (usually http://localhost:5173). `npm run build` m
 
 ## Online play (server)
 
-`server/` is a small Node server (accounts, sessions, one saved boss per account in Postgres) that runs the same game engine as the browser, so every move is checked on the server. `npm run dev:online` starts it locally (embedded Postgres in `data/`); build the site with `VITE_API_URL=http://localhost:3001` to play against it. `npm run test:server` checks the API (accounts, gifts, email log-in, and the shared world: zones, HQ raids, Family wars). The shared world lives in `server/world.mjs` (tables `zones`, `family_wars`, `hq_raids`) and is copied into each save on load. Hosting steps: [docs/DEPLOY.md](docs/DEPLOY.md). With no `VITE_API_URL` the game stays single-player in the browser.
+`server/` is a small Node server (accounts, sessions, one saved boss per account in Postgres) that runs the same game engine as the browser, so every move is checked on the server. `npm run dev:online` starts it locally (embedded Postgres in `data/`); build the site with `VITE_API_URL=http://localhost:3001` to play against it. `npm run test:server` checks the API (accounts, gifts, email log-in, the shared world, and real fights, bounties and Families in `tools/online-test.mjs`). The shared world lives in `server/world.mjs` (tables `zones`, `family_wars`, `hq_raids`) and is copied into each save on load. Hosting steps: [docs/DEPLOY.md](docs/DEPLOY.md). With no `VITE_API_URL` the game stays single-player in the browser.
 
 ## Publish on GitHub Pages
 
@@ -32,7 +32,7 @@ The game will then be live at `https://ajspidrr.github.io/syndicate-city/`.
 - **Faction select**: 6 cards (Five Families, The Firm, Yakuza, Triad, Syndicate, Sinaloa) with banner, mentor, rookie → supreme boss avatar preview, and exclusive signature weapon.
 - **10-tier rank ladders** per faction (levels 1, 5, 10 … 40, 50) with scaling perks, evolving SVG portraits, and frame tiers (Iron → Steel → Enamel → Gold & Diamond). A promotion modal compares old and new rank.
 - **Meters** on a 1-second tick: Energy (180s), Stamina (300s), Health (+2/180s), each sped up by faction perks. Offline time is applied on load.
-- **Jobs**: 8 districts and 24 jobs (the 8 from the GDD plus 16 more), item and family requirements, loot and contraband drops, and Bronze/Silver/Gold mastery (+3 Gold plus a stat bonus each).
+- **Jobs**: 12 districts with 8 jobs each (the last four, Miami to New York, are in `src/data/lategame.js`), item and family requirements, loot and contraband drops, and Bronze/Silver/Gold mastery (+3 Gold plus a stat bonus each).
 - **Leveling**: XP = ⌊30 × L^1.35⌋ (retuned from the GDD's 50 × L^1.65, see Balance). Each level gives +2 Gold and 5 Skill Points, and refills your meters. Each rank promotion pays 5 × the new rank number in Gold.
 - **Family**: recruit up to 500 crew. Combat follows the GDD formula: the boss uses the signature weapon, and the crew uses your best N−1 weapons plus N armor and N vehicles.
 - **Arsenal**: Gold Exclusives (12 premium items bought with Gold, level-gated, not sellable), a signature weapon forge (Mk. I → Mk. X with Gold: crit, armor pen, cash-stolen passives) and a Black Market with all 25 GDD items, including upkeep.

@@ -3,7 +3,7 @@
 ## In the game
 - Rank portraits + signature weapon tiers: Five Families, The Firm, The Triad, The Syndicate
 - City backgrounds, header banners and faction cards for all 6 factions
-- All 8 districts, all 6 properties, all 6 mentors, all 8 district bosses
+- All 12 districts, all 6 properties, all 6 mentors, all 12 district bosses, 24 boss set pieces, 3 Family bosses
 - HQ: 5 building tiers + 20 rooms. Turf Wars: city map + 12 zone emblems
 - Most Black Market items, 21 new items, 7 of 8 contraband, 9 Gold Exclusives, 2 boss trophies, 2 World Enemy leaders
 

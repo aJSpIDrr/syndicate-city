@@ -4,7 +4,7 @@ import { FACTIONS, getFaction, rankIndexForLevel } from '../data/factions.js'
 import { DISTRICTS } from '../data/content.js'
 import {
   CLAN, SPECIALTIES, ROLES, CLAN_UPGRADES, upgradeCost, RIVAL_CLANS, TURF, WAR, HEISTS, CONTRACTS, CHATTER,
-  standingFor, WAR_MIN_RANK, MEMBER_LEVEL_HOURS,
+  standingFor, REAL, FAMILY_BOSS, WAR_MIN_RANK, MEMBER_LEVEL_HOURS,
 } from '../data/clan.js'
 import { scoreEvent } from './events.js'
 import { rand, randInt, pick, clamp, clone, log, toast, money, gainXp, rivalName, derive } from './engine.js'
@@ -38,8 +38,14 @@ export function memberById(c, id) { return c.members.find((m) => m.id === id) }
 export function clanPerks(s) {
   const out = {}
   const c = s.clan
-  if (!c) return out
   const add = (k, v) => { out[k] = (out[k] || 0) + v }
+  const m0 = s.membership // serving in another player's Family: its upgrades help you, positions don't
+  const roster = (m0 || c)?.roster?.length || 0
+  if (roster) { const v = Math.min(REAL.maxStat, roster * REAL.statPerMember); add('attack', v); add('defense', v) }
+  if (!c) {
+    for (const u of m0 ? CLAN_UPGRADES : []) for (const [k, v] of Object.entries(u.effects)) if (k !== 'slots' && m0.upgrades[u.id]) add(k, v * m0.upgrades[u.id])
+    return out
+  }
   for (const r of ROLES) {
     const m = c.roles[r.id] && memberById(c, c.roles[r.id])
     if (roleActive(s, r, m)) for (const [k, v] of Object.entries(r.effects)) add(k, v * m.skill)
@@ -49,6 +55,19 @@ export function clanPerks(s) {
     if (lv) for (const [k, v] of Object.entries(u.effects)) if (k !== 'slots') add(k, v * lv)
   }
   return out
+}
+
+/** Districts your Family holds, whether you lead it or serve in it. */
+export const familyDistricts = (s) => (s.clan ? heldDistricts(s.clan) : Object.keys(s.membership?.turf || {}).filter((id) => s.membership.turf[id].held))
+
+/** Ends a membership in the save and brings the player's own parked Family back. */
+export function comeHome(s) {
+  delete s.membership
+  if (s.clanParked && !s.clan) {
+    s.clan = s.clanParked
+    if (s.clan.war) s.clan.war.lastTick = Date.now() // a war against an AI family stood still meanwhile
+  }
+  delete s.clanParked
 }
 
 export function heldDistricts(c) {
@@ -77,6 +96,7 @@ export function foundClan(state, name, tag, crest) {
   const n = cleanName(name, 24), t = cleanName(tag, 4).toUpperCase().replace(/\s/g, '')
   if (state.clan) return state
   const s = clone(state)
+  if (s.membership) { toast(s, 'Leave your current Family first.', 'error'); return s }
   if (s.level < CLAN.foundLevel) { toast(s, `You can found a family at Level ${CLAN.foundLevel}.`, 'error'); return s }
   if (n.length < 3) { toast(s, 'Give your family a name of at least 3 letters.', 'error'); return s }
   if (t.length < 2) { toast(s, 'The tag needs 2–4 letters.', 'error'); return s }
@@ -99,7 +119,7 @@ export function foundClan(state, name, tag, crest) {
   return s
 }
 
-function feed(s, member, text, kind = 'chat') {
+export function feed(s, member, text, kind = 'chat') {
   s.clan.feed.unshift({ id: uid(), t: Date.now(), name: member?.name || null, spec: member?.spec || null, text, kind })
   s.clan.feed = s.clan.feed.slice(0, 40)
 }
@@ -254,7 +274,7 @@ export function pushTurf(state, districtId) {
 
 // ---------- wars ----------
 export function warPoints(s, n) {
-  const w = s.clan?.war
+  const w = s.clan?.war || s.membership?.war
   if (w && !w.result && Date.now() < w.endsAt) w.us += n
 }
 
@@ -375,7 +395,6 @@ function clanEventIn(s, event, amount = 1) {
 }
 /** Called by the main engine when you do things (jobs, fights, World Enemy hits, boss hits). */
 export function clanEvent(s, event, amount = 1) {
-  if (!s.clan) return
   clanEventIn(s, event, amount)
   if (event === 'fight') warPoints(s, 3)
   if (event === 'world' || event === 'boss') warPoints(s, 1)
@@ -508,12 +527,14 @@ export function clanFactionColor(m) { return getFaction(m.faction).accent }
 
 export function clanBadge(s) {
   const c = s.clan
-  if (!c) return 0
+  const b = s.familyBoss
+  const prize = b?.defeated && b.hits.some((h) => h.me && !h.claimed && h.hits >= FAMILY_BOSS.minHits) ? 1 : 0
+  if (!c) return prize
   const now = Date.now()
   const heists = c.heists.filter((h) => h.endsAt <= now).length
   const contracts = (c.contracts?.list || []).filter((k) => !k.claimed && k.progress >= k.target).length
   const war = c.war?.result ? 1 : 0
-  return heists + contracts + war
+  return heists + contracts + war + prize + (c.requests?.length || 0)
 }
 
 export function nextMemberLevelIn(m) { return Math.max(0, MEMBER_LEVEL_HOURS - (m.xpHours || 0)) }

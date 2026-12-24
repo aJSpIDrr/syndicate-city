@@ -4,9 +4,9 @@
 import * as E from '../src/game/engine.js'
 import { ZONES, TURF_WAR, HQ_RAID } from '../src/data/hq.js'
 import { DISTRICTS } from '../src/data/content.js'
-import { TURF, WAR, RIVAL_CLANS } from '../src/data/clan.js'
+import { TURF, WAR, RIVAL_CLANS, realSlots } from '../src/data/clan.js'
 import { zoneStrength, zoneDefense, hqDefense, zoneUnlocked, ensureHq } from '../src/game/hq.js'
-import { clanLevel, addClanXp } from '../src/game/clan.js'
+import { clanLevel, addClanXp, warPoints, comeHome } from '../src/game/clan.js'
 import { scoreEvent } from '../src/game/events.js'
 import { rankIndexForLevel } from '../src/data/factions.js'
 
@@ -19,7 +19,23 @@ export const WORLD_SCHEMA = [
     id SERIAL PRIMARY KEY, a INT NOT NULL, b INT NOT NULL, a_score REAL NOT NULL DEFAULT 0, b_score REAL NOT NULL DEFAULT 0,
     starts TIMESTAMPTZ NOT NULL DEFAULT now(), ends TIMESTAMPTZ NOT NULL, settled_a BOOLEAN NOT NULL DEFAULT false, settled_b BOOLEAN NOT NULL DEFAULT false)`,
   `CREATE TABLE IF NOT EXISTS hq_raids (id SERIAL PRIMARY KEY, attacker INT NOT NULL, defender INT NOT NULL, won BOOLEAN NOT NULL, stolen BIGINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  // Real players who serve in another player's Family (the Family itself lives in the leader's save)
+  `CREATE TABLE IF NOT EXISTS family_members (account_id INT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, leader_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    contributed BIGINT NOT NULL DEFAULT 0, joined_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS family_members_leader ON family_members (leader_id)`,
+  `CREATE TABLE IF NOT EXISTS family_requests (account_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, leader_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (account_id, leader_id))`,
+  `CREATE TABLE IF NOT EXISTS family_bosses (id SERIAL PRIMARY KEY, leader_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, boss TEXT NOT NULL, hp DOUBLE PRECISION NOT NULL, max_hp DOUBLE PRECISION NOT NULL,
+    started TIMESTAMPTZ NOT NULL DEFAULT now(), ends TIMESTAMPTZ NOT NULL, defeated_at TIMESTAMPTZ)`,
+  `CREATE INDEX IF NOT EXISTS family_bosses_leader ON family_bosses (leader_id, id)`,
+  `CREATE TABLE IF NOT EXISTS family_boss_hits (boss_id INT NOT NULL REFERENCES family_bosses(id) ON DELETE CASCADE, account_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    damage DOUBLE PRECISION NOT NULL, hits INT NOT NULL, claimed BOOLEAN NOT NULL DEFAULT false, PRIMARY KEY (boss_id, account_id))`,
 ]
+/** The account that leads this account's Family (itself when it isn't a member of someone else's). */
+const FID = '(SELECT coalesce((SELECT leader_id FROM family_members WHERE account_id = $1), $1))'
+export const leaderOf = async (q, id) => (await q.query(`SELECT ${FID} AS id`, [id])).rows[0].id
+export const sameFamily = async (q, a, b) => (await leaderOf(q, a)) === (await leaderOf(q, b))
+export const findPlayer = async (q, username) => (await q.query('SELECT a.id, a.username, p.level FROM accounts a JOIN players p ON p.account_id = a.id WHERE a.username_lower = $1', [String(username || '').toLowerCase()])).rows[0]
 const REGEN_PER_HOUR = 8 // a held zone's garrison recovers this many % per hour
 const H = 3600000
 const rand = (a, b) => a + Math.random() * (b - a)
@@ -39,15 +55,28 @@ const regen = (row) => Math.min(100, row.strength + REGEN_PER_HOUR * (Date.now()
 const ZONE_SELECT = `SELECT z.*, p.boss_name, p.faction, a.username, p.state->'clan'->>'name' AS family, p.state->'clan'->>'tag' AS tag
   FROM zones z LEFT JOIN players p ON p.account_id = z.owner LEFT JOIN accounts a ON a.id = z.owner`
 const WAR_SELECT = `SELECT fw.*, o.state->'clan'->>'name' AS oname, o.state->'clan'->>'tag' AS otag
-  FROM family_wars fw LEFT JOIN players o ON o.account_id = CASE WHEN fw.a = $1 THEN fw.b ELSE fw.a END
-  WHERE (fw.a = $1 AND NOT fw.settled_a) OR (fw.b = $1 AND NOT fw.settled_b) ORDER BY fw.id DESC LIMIT 1`
+  FROM family_wars fw LEFT JOIN players o ON o.account_id = CASE WHEN fw.a = ${FID} THEN fw.b ELSE fw.a END
+  WHERE (fw.a = ${FID} AND NOT fw.settled_a) OR (fw.b = ${FID} AND NOT fw.settled_b) ORDER BY fw.id DESC LIMIT 1`
+// Everything about the player's Family that is shared between real players: leader, members, requests and the Family boss
+const FAMILY_SELECT = `SELECT l.account_id AS leader_id, la.username, l.boss_name, l.faction, l.level,
+    CASE WHEN l.account_id <> $1 THEN (l.state->'clan') - 'members' - 'recruits' - 'contracts' - 'heists' - 'heistLog' - 'turf' - 'war' - 'roles' - 'truce' END AS clan,
+    (SELECT coalesce(json_agg(json_build_object('username', a.username, 'name', p.boss_name, 'faction', p.faction, 'level', p.level, 'contributed', m.contributed) ORDER BY m.joined_at), '[]'::json)
+      FROM family_members m JOIN players p ON p.account_id = m.account_id JOIN accounts a ON a.id = m.account_id WHERE m.leader_id = l.account_id) AS roster,
+    (SELECT coalesce(json_agg(json_build_object('username', a.username, 'name', p.boss_name, 'faction', p.faction, 'level', p.level) ORDER BY r.created_at), '[]'::json)
+      FROM family_requests r JOIN players p ON p.account_id = r.account_id JOIN accounts a ON a.id = r.account_id WHERE r.leader_id = $1) AS requests,
+    (SELECT json_build_object('id', b.id, 'boss', b.boss, 'hp', b.hp, 'max', b.max_hp, 'started', b.started, 'ends', b.ends, 'defeated', b.defeated_at IS NOT NULL,
+        'hits', (SELECT coalesce(json_agg(json_build_object('name', p.boss_name, 'damage', h.damage, 'hits', h.hits, 'me', h.account_id = $1, 'claimed', h.claimed) ORDER BY h.damage DESC), '[]'::json)
+          FROM family_boss_hits h JOIN players p ON p.account_id = h.account_id WHERE h.boss_id = b.id))
+      FROM family_bosses b WHERE b.leader_id = l.account_id ORDER BY b.id DESC LIMIT 1) AS boss
+  FROM players l JOIN accounts la ON la.id = l.account_id WHERE l.account_id = ${FID}`
 
 /** Copies the shared world into a player's save (called whenever a save is loaded online). */
 export async function syncIntoState(t, accountId, s) {
   const zones = (await t.query(ZONE_SELECT)).rows
-  const war = s.clan ? (await t.query(WAR_SELECT, [accountId])).rows[0] || null : null
-  applyWorld(s, accountId, zones, war)
-  if (war && Date.now() >= new Date(war.ends).getTime()) await settleRealWar(t, accountId, s, war)
+  const war = (await t.query(WAR_SELECT, [accountId])).rows[0] || null
+  const fam = (await t.query(FAMILY_SELECT, [accountId])).rows[0] || null
+  applyWorld(s, accountId, zones, war, fam)
+  if (war && s.clan && Date.now() >= new Date(war.ends).getTime()) await settleRealWar(t, accountId, s, war)
   return s
 }
 
@@ -59,19 +88,20 @@ export async function loadFast(db, accountId) {
   const r = (await db.query(
     `SELECT p.state, p.rev,
        (SELECT coalesce(json_agg(z), '[]'::json) FROM (${ZONE_SELECT}) z) AS zones,
-       (SELECT row_to_json(w) FROM (${WAR_SELECT}) w) AS war
+       (SELECT row_to_json(w) FROM (${WAR_SELECT}) w) AS war,
+       (SELECT row_to_json(f) FROM (${FAMILY_SELECT}) f) AS fam
      FROM players p WHERE p.account_id = $1`, [accountId])).rows[0]
   return r || null
 }
 /** True when the war has ended and still needs settling (that path writes, so it uses a transaction). */
-export const warNeedsSettling = (war) => !!war && Date.now() >= new Date(war.ends).getTime()
+export const warNeedsSettling = (war, fam, accountId) => !!war && (!fam || fam.leader_id === accountId) && Date.now() >= new Date(war.ends).getTime()
 
 /**
  * Fast save in ONE round trip: stores the save only if nobody changed it since loadFast (rev check),
  * and banks any new war points in the same statement. Returns false if the save changed meanwhile.
  */
 export async function saveFast(db, accountId, s, rev) {
-  const w = s.clan?.war
+  const w = s.clan?.war || s.membership?.war
   let warId = null, delta = 0
   if (w?.real && !w.result) {
     delta = Math.max(0, w.us - (w.synced || 0))
@@ -79,15 +109,17 @@ export async function saveFast(db, accountId, s, rev) {
   }
   const r = await db.query(
     `WITH p AS (UPDATE players SET state = $2, level = $3, rev = rev + 1, updated_at = now() WHERE account_id = $1 AND rev = $4 RETURNING 1),
-     w AS (UPDATE family_wars SET a_score = a_score + CASE WHEN a = $1 THEN $6::real ELSE 0 END, b_score = b_score + CASE WHEN b = $1 THEN $6::real ELSE 0 END
+     w AS (UPDATE family_wars SET a_score = a_score + CASE WHEN a = $7 THEN $6::real ELSE 0 END, b_score = b_score + CASE WHEN b = $7 THEN $6::real ELSE 0 END
            WHERE id = $5::int AND ends > now() AND EXISTS (SELECT 1 FROM p) RETURNING 1)
-     SELECT (SELECT count(*) FROM p)::int AS n`, [accountId, strip(s), s.level, rev, warId, delta])
+     SELECT (SELECT count(*) FROM p)::int AS n`, [accountId, strip(s), s.level, rev, warId, delta, s.membership?.leaderId || accountId])
   return r.rows[0].n === 1
 }
 
-function applyWorld(s, accountId, zones, w) {
+function applyWorld(s, accountId, zones, w, fam) {
   s.online = true
   ensureHq(s)
+  applyFamily(s, accountId, fam)
+  const fid = s.membership?.leaderId || accountId
   for (const r of zones.filter((z) => z.map === 'city')) {
     const mine = r.owner === accountId
     const cur = s.city.zones[r.zone_id] || {}
@@ -96,6 +128,21 @@ function applyWorld(s, accountId, zones, w) {
       : r.owner
         ? { owner: 'player', boss: r.boss_name, username: r.username, faction: r.faction, garrison: Math.round(regen(r)), fortify: r.fortify }
         : { owner: 'rival', boss: cur.owner === 'rival' ? cur.boss : 'An AI crew', faction: cur.faction || 'families', garrison: Math.round(regen(r)), fortify: 0 }
+  }
+  const now = Date.now()
+  const warView = (prev) => {
+    const meA = w.a === fid
+    const us = meA ? w.a_score : w.b_score, them = meA ? w.b_score : w.a_score
+    return {
+      real: true, warId: w.id, rival: `p:${meA ? w.b : w.a}`, rivalName: w.oname || 'A rival Family', rivalTag: w.otag || '?',
+      startedAt: new Date(w.starts).getTime(), endsAt: new Date(w.ends).getTime(), us, them, synced: us, lastTick: prev?.lastTick || now, result: null,
+    }
+  }
+  if (s.membership) {
+    s.membership.turf = Object.fromEntries(zones.filter((z) => z.map === 'family').map((r) => [r.zone_id,
+      { held: r.owner === fid, strength: Math.round(regen(r)), holder: r.owner ? `${r.family || r.boss_name} [${r.tag || '?'}]` : null }]))
+    s.membership.war = w ? warView() : null
+    return
   }
   if (!s.clan) return
   for (const r of zones.filter((z) => z.map === 'family')) {
@@ -106,29 +153,40 @@ function applyWorld(s, accountId, zones, w) {
       : { control: 0, strength: st, rival: s.clan.turf[r.zone_id]?.rival || RIVAL_CLANS[0].id, holder: r.owner ? `${r.family || r.boss_name} [${r.tag || '?'}]` : null }
   }
   if (w) {
-    const meA = w.a === accountId
-    const other = meA ? w.b : w.a
-    const us = meA ? w.a_score : w.b_score, them = meA ? w.b_score : w.a_score
-    const prev = s.clan.war?.real && s.clan.war.warId === w.id ? s.clan.war : null
-    s.clan.war = {
-      real: true, warId: w.id, rival: `p:${other}`, rivalName: w.oname || 'A rival Family', rivalTag: w.otag || '?',
-      startedAt: new Date(w.starts).getTime(), endsAt: new Date(w.ends).getTime(), us, them, synced: us, lastTick: prev?.lastTick || Date.now(), result: null,
-    }
+    s.clan.war = warView(s.clan.war?.real && s.clan.war.warId === w.id ? s.clan.war : null)
   } else if (s.clan.war?.real && !s.clan.war.result) {
     s.clan.war = null
   }
 }
 export { applyWorld }
 
+/** Copies the shared Family facts into the save, and parks or restores the player's own Family to match. */
+function applyFamily(s, accountId, fam) {
+  delete s.familyBoss
+  if (!fam) return
+  if (fam.leader_id !== accountId && fam.clan) {
+    if (s.clan) { s.clanParked = s.clan; s.clan = null }
+    s.membership = {
+      leaderId: fam.leader_id, leader: { username: fam.username, name: fam.boss_name, faction: fam.faction, level: fam.level },
+      name: fam.clan.name, tag: fam.clan.tag, crest: fam.clan.crest, xp: fam.clan.xp, treasury: fam.clan.treasury, upgrades: fam.clan.upgrades || {},
+      warsWon: fam.clan.warsWon, warsLost: fam.clan.warsLost, feed: (fam.clan.feed || []).slice(0, 15), roster: fam.roster,
+    }
+  } else {
+    comeHome(s)
+    if (s.clan) { s.clan.roster = fam.roster; s.clan.requests = fam.requests }
+  }
+  if (fam.boss && (s.clan || s.membership)) s.familyBoss = { ...fam.boss, started: new Date(fam.boss.started).getTime(), ends: new Date(fam.boss.ends).getTime() }
+}
+
 /** After an action, add any war points the player earned to their Family's real war. */
 export async function syncWarScore(t, accountId, s) {
-  const w = s.clan?.war
+  const w = s.clan?.war || s.membership?.war
   if (!w?.real || w.result) return
   const delta = Math.max(0, w.us - (w.synced || 0))
   if (delta <= 0) return
   const row = (await t.query('SELECT a, ends FROM family_wars WHERE id = $1', [w.warId])).rows[0]
   if (!row || Date.now() > new Date(row.ends).getTime()) return
-  await t.query(`UPDATE family_wars SET ${row.a === accountId ? 'a_score = a_score' : 'b_score = b_score'} + $2 WHERE id = $1`, [w.warId, delta])
+  await t.query(`UPDATE family_wars SET ${row.a === (s.membership?.leaderId || accountId) ? 'a_score = a_score' : 'b_score = b_score'} + $2 WHERE id = $1`, [w.warId, delta])
   w.synced = w.us
 }
 
@@ -151,15 +209,23 @@ async function settleRealWar(t, accountId, s, row) {
     log(s, `Your Family lost the war against ${c.war.rivalName} ${us}–${them}.`, 'loss')
   }
   c.truce[`p:${meA ? row.b : row.a}`] = Date.now() + WAR.truceHours * H
+  // Real members who were there from the start share in a win
+  if (won) for (const m of (await t.query('SELECT account_id FROM family_members WHERE leader_id = $1 AND joined_at <= $2', [accountId, row.starts])).rows) {
+    const ms = await loadOther(t, m.account_id)
+    ms.gold += WAR.winGold
+    ms.unread = (ms.unread || 0) + 1
+    log(ms, `${c.name} beat ${c.war.rivalName} ${us}–${them}. Your share: +${WAR.winGold} Gold.`, 'level')
+    await saveOther(t, m.account_id, ms)
+  }
   await t.query(`UPDATE family_wars SET ${meA ? 'settled_a' : 'settled_b'} = true WHERE id = $1`, [row.id])
 }
 
 // ---------- endpoints (each runs inside withPlayer, so the caller's save is locked) ----------
-async function loadOther(t, id) {
+export async function loadOther(t, id) {
   const r = (await t.query('SELECT state FROM players WHERE account_id = $1 FOR UPDATE', [id])).rows[0]
   return r ? E.tick(E.migrate(r.state)) : null
 }
-async function saveOther(t, id, s) {
+export async function saveOther(t, id, s) {
   await t.query('UPDATE players SET state = $2, level = $3, rev = rev + 1, updated_at = now() WHERE account_id = $1', [id, strip(s), s.level])
 }
 
@@ -168,7 +234,8 @@ export async function attackShared(t, accountId, s, map, zoneId) {
   const city = map === 'city'
   const z = city ? ZONES.find((x) => x.id === zoneId) : DISTRICTS.find((x) => x.id === zoneId)
   if (!z) return { error: 'Unknown zone.' }
-  if (!city && !s.clan) return { error: 'You need a Family to fight for districts.' }
+  const me = city ? accountId : s.membership?.leaderId || accountId // Family districts belong to the head of the Family
+  if (!city && !s.clan && !s.membership) return { error: 'You need a Family to fight for districts.' }
   const row = (await t.query('SELECT * FROM zones WHERE map = $1 AND zone_id = $2 FOR UPDATE', [map, zoneId])).rows[0]
   const energy = city ? TURF_WAR.energy : TURF.pushEnergy
   const stamina = city ? TURF_WAR.stamina : 0
@@ -180,7 +247,7 @@ export async function attackShared(t, accountId, s, map, zoneId) {
   const d = E.derive(s)
   const strength = regen(row)
   const name = city ? z.name : z.name
-  if (row.owner === accountId) { // reinforce your own zone
+  if (row.owner === me) { // reinforce your own zone
     const gain = Math.round(rand(6, 10))
     await t.query('UPDATE zones SET strength = $3, updated_at = now() WHERE map = $1 AND zone_id = $2', [map, zoneId, Math.min(100, strength + gain)])
     toast(s, `Reinforced ${name}: ${Math.round(Math.min(100, strength + gain))}% strength.`, 'win')
@@ -202,7 +269,7 @@ export async function attackShared(t, accountId, s, map, zoneId) {
   const left = Math.max(0, strength - dmg)
   E.bump(s, city ? 'turfHits' : 'familyPushes')
   scoreEvent(s, 'turf')
-  if (s.clan?.war && !s.clan.war.result) s.clan.war.us += 2
+  warPoints(s, 2)
   E.gainXp(s, 4 + Math.floor((z.level || 1) / 3))
   s.health = Math.max(0, s.health - Math.round(rand(4, 10) / Math.max(0.5, ratio)))
   if (left > 0) {
@@ -212,7 +279,7 @@ export async function attackShared(t, accountId, s, map, zoneId) {
   }
   // Captured
   const prevOwner = row.owner
-  await t.query('UPDATE zones SET owner = $3, strength = 100, fortify = 0, updated_at = now() WHERE map = $1 AND zone_id = $2', [map, zoneId, accountId])
+  await t.query('UPDATE zones SET owner = $3, strength = 100, fortify = 0, updated_at = now() WHERE map = $1 AND zone_id = $2', [map, zoneId, me])
   if (city) { s.cash += z.income * 4; E.bump(s, 'zonesTaken') }
   toast(s, city ? `You took ${name}! +${E.money(z.income * 4)} and ${E.money(z.income)}/hr. Bonus: ${z.bonusText}.` : `Your Family took ${name}!`, 'level')
   log(s, city ? `You captured ${name} on the city map.` : `Your Family captured ${name}.`, 'level')
@@ -256,6 +323,7 @@ export async function hqTargets(db, accountId, s) {
 export async function raidPlayerHq(t, accountId, s, username) {
   const target = (await t.query('SELECT a.id FROM accounts a JOIN players p ON p.account_id = a.id WHERE a.username_lower = $1', [String(username || '').toLowerCase()])).rows[0]
   if (!target || target.id === accountId) return { error: 'Pick another boss.' }
+  if (await sameFamily(t, accountId, target.id)) return { error: 'You can\'t raid your own Family.' }
   const n = (await t.query(`SELECT count(*)::int AS n FROM hq_raids WHERE attacker = $1 AND defender = $2 AND created_at > now() - interval '1 day'`, [accountId, target.id])).rows[0].n
   if (n >= 3) return { error: 'You already raided this HQ 3 times today.' }
   if (s.stamina < HQ_RAID.stamina) return { error: `Raiding an HQ costs ${HQ_RAID.stamina} Stamina.` }
@@ -296,10 +364,11 @@ export async function raidPlayerHq(t, accountId, s, username) {
 export async function familyList(db, accountId) {
   const rows = (await db.query(
     `SELECT p.account_id, a.username, p.boss_name, p.level, p.state->'clan'->>'name' AS name, p.state->'clan'->>'tag' AS tag,
-            p.state->'clan'->'crest' AS crest, jsonb_array_length(coalesce(p.state->'clan'->'members', '[]'::jsonb)) AS members, (p.state->'clan'->>'xp')::float AS xp
-     FROM players p JOIN accounts a ON a.id = p.account_id WHERE p.account_id <> $1 AND p.state->'clan'->>'name' IS NOT NULL ORDER BY xp DESC LIMIT 30`, [accountId])).rows
+            p.state->'clan'->'crest' AS crest, jsonb_array_length(coalesce(p.state->'clan'->'members', '[]'::jsonb)) AS members, (p.state->'clan'->>'xp')::float AS xp,
+            (SELECT count(*)::int FROM family_members m WHERE m.leader_id = p.account_id) AS real, EXISTS (SELECT 1 FROM family_requests r WHERE r.account_id = $1 AND r.leader_id = p.account_id) AS asked
+     FROM players p JOIN accounts a ON a.id = p.account_id WHERE p.account_id <> $1 AND p.state->'clan'->>'name' IS NOT NULL AND NOT EXISTS (SELECT 1 FROM family_members m WHERE m.account_id = p.account_id) ORDER BY xp DESC LIMIT 30`, [accountId])).rows
   const busy = (await db.query('SELECT a, b FROM family_wars WHERE NOT (settled_a AND settled_b) AND ends > now()')).rows
-  return rows.map((r) => ({ ...r, level: clanLevel({ xp: r.xp || 0 }).level, atWar: busy.some((w) => w.a === r.account_id || w.b === r.account_id) }))
+  return rows.map((r) => ({ ...r, bossLevel: r.level, level: clanLevel({ xp: r.xp || 0 }).level, slots: realSlots(clanLevel({ xp: r.xp || 0 }).level), atWar: busy.some((w) => w.a === r.account_id || w.b === r.account_id) }))
 }
 
 export async function declareRealWar(t, accountId, s, username) {

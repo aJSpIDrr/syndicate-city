@@ -3,6 +3,8 @@ import { getFaction } from '../../data/factions'
 import { attackRival, refreshRivals, healAtDoctor, money, fmt, respectOf, cityRank, HOSPITAL_THRESHOLD } from '../../game/engine'
 import Avatar from '../Avatar'
 import WorldEnemy from '../WorldEnemy'
+import { RealBosses, RealBoard } from '../RealFights'
+import { ONLINE } from '../../game/online'
 import { Section, Stat, Bar } from '../ui'
 
 function odds(my, their) {
@@ -43,6 +45,8 @@ export default function FightClubTab({ s, d, run }) {
 
       <WorldEnemy s={s} run={run} />
 
+      {ONLINE && <RealBosses s={s} d={d} odds={odds} />}
+
       {revenge.length > 0 && (
         <Section flush title={<span className="flex items-center gap-1.5 text-red-400"><Flame size={15} /> Revenge List</span>}
           right={<span className="text-[11px] text-stone-400">+50% cash &amp; XP · 24h to strike back</span>}>
@@ -72,7 +76,7 @@ export default function FightClubTab({ s, d, run }) {
 
       <Section
         flush
-        title="Rival Bosses"
+        title={ONLINE ? 'Rival AI Bosses' : 'Rival Bosses'}
         right={<button className="classic-btn-dark" onClick={() => run(refreshRivals)}><RefreshCw size={12} /> New rivals</button>}
       >
         <div className="row hidden bg-black/40 py-1 sm:flex">
@@ -106,7 +110,7 @@ export default function FightClubTab({ s, d, run }) {
       </Section>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <Section title="Global Syndicate Leaderboard" right={<span className="flex items-center gap-1 text-sm font-bold text-gold"><Star size={14} fill="#D4AF37" /> #{cityRank(s)}</span>}>
+        {ONLINE ? <RealBoard respect={respectOf(s)} /> : <Section title="Global Syndicate Leaderboard" right={<span className="flex items-center gap-1 text-sm font-bold text-gold"><Star size={14} fill="#D4AF37" /> #{cityRank(s)}</span>}>
           <div className="space-y-1">
             {nearby.map((b) => {
               const pos = board.indexOf(b) + 1
@@ -121,7 +125,7 @@ export default function FightClubTab({ s, d, run }) {
               )
             })}
           </div>
-        </Section>
+        </Section>}
         <Section title="Battle Log">
           {recent.length === 0 ? <p className="text-sm text-stone-500">No fights yet.</p> : (
             <ul className="space-y-2">

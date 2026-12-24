@@ -73,6 +73,7 @@ for (const id of ['miami', 'monaco', 'dubai', 'skyline']) {
   ASSET_MAP.districts[id] = `./art/places/${id}.jpg`
   ASSET_MAP.bosses[id] = `./art/people/boss_${id}.jpg`
 }
+ASSET_MAP.familyBosses = Object.fromEntries(['kennel', 'undertaker', 'dragon'].map((id) => [id, `./art/loot/fb_${id}.jpg`]))
 ASSET_MAP.logo = './art/logo.png'
 ASSET_MAP.worldLeaders = Object.fromEntries(['blackhand', 'ironcrown', 'redlotus', 'ninedragons', 'goldreef', 'fantasmas'].map((id) => [id, `./art/people/world_${id}.jpg`]))
 

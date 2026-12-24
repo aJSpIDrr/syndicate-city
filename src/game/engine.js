@@ -4,7 +4,7 @@ import {
   ITEMS, getItem, SIG_TIERS, OLD_SIG_TIERS, JOBS, DISTRICTS, PROPERTIES, CONTRABAND, COLLECTIONS, MASTERY_REWARD, getContraband,
   BOSSES, ACHIEVEMENTS, DAILY_GOLD, ORDER_POOLS, ORDER_COUNT, ORDER_REWARD, ORDER_BONUS, PASSIVE_PERKS, ACTIVE_BOOSTS, perkCost, WORLD, WORLD_ENEMIES,
 } from '../data/content.js'
-import { clanPerks, clanTick, clanEvent, heldDistricts } from './clan.js'
+import { clanPerks, clanTick, clanEvent, familyDistricts } from './clan.js'
 import { hqPerks, hqTick, ensureHq } from './hq.js'
 import { TURF, RIVAL_CLANS } from '../data/clan.js'
 import { setPerks, rollSetPiece } from './sets.js'
@@ -383,7 +383,7 @@ export function doJob(state, jobId) {
   if (s.energy < job.energy) { toast(s, 'Not enough Energy.', 'error'); return s }
   const pk = perksOf(s)
   s.energy -= job.energy
-  const turfBonus = s.clan && heldDistricts(s.clan).includes(job.district) ? TURF.jobCashBonus : 0
+  const turfBonus = familyDistricts(s).includes(job.district) ? TURF.jobCashBonus : 0
   const cash = Math.floor(randInt(job.cashMin, job.cashMax) * (1 + (pk.jobCash || 0) + turfBonus))
   const xp = Math.round(job.xp * (1 + (pk.jobXp || 0)))
   s.cash += cash
@@ -719,6 +719,7 @@ function makeLeaderboard() {
 }
 
 export function cityRank(s) {
+  if (s.online && s.realRank) return s.realRank // online: your place among real players
   const mine = respectOf(s)
   return s.leaderboard.filter((b) => b.respect > mine).length + 1
 }

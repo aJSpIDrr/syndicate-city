@@ -111,3 +111,21 @@ export const CREST = {
   symbols: ['crown', 'skull', 'swords', 'gem', 'flame', 'star', 'spade', 'rose'],
   colors: ['#D4AF37', '#A4161A', '#1D3557', '#007F5F', '#5C5346', '#800F2F', '#111827', '#E5E7EB', '#7C3AED', '#EA580C'],
 }
+
+// ---- Real members (online): other players who join your Family ----
+export const REAL = {
+  joinLevel: 10,
+  baseSlots: 4, // real member slots = this + family level
+  statPerMember: 0.01, maxStat: 0.1, // Attack and Defense for everyone, per real member
+  maxRequests: 5,
+  rejoinHours: 24, // wait after leaving a Family, so nobody hops around for rewards
+}
+export const realSlots = (familyLevel) => REAL.baseSlots + familyLevel
+
+// Family bosses: the whole Family fights one enemy together. hits = roughly how many hits per person it takes.
+export const FAMILY_BOSS = { hours: 48, energy: 10, stamina: 2, cooldownHours: 20, minHits: 3 }
+export const FAMILY_BOSSES = [
+  { id: 'kennel', name: 'The Kennel Master', blurb: 'He breeds attack dogs for every crew that pays.', familyLevel: 1, cost: 25000, hits: 12, reward: { gold: 8, cash: 2500, xp: 400 } },
+  { id: 'undertaker', name: 'The Undertaker', blurb: 'Nobody has seen his face twice.', familyLevel: 3, cost: 150000, hits: 25, reward: { gold: 16, cash: 6000, xp: 1200 } },
+  { id: 'dragon', name: 'The Dragon of Macau', blurb: 'He owns the sea, and everyone who sails on it.', familyLevel: 6, cost: 750000, hits: 45, reward: { gold: 30, cash: 15000, xp: 3000 } },
+]
