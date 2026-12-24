@@ -13,6 +13,16 @@
   Legendary Underworld Gear, Noir RPG Arsenal, Mafia Legends Ultimate Gear, Rewards Collection, Game Asset Collage, Game Art Atlas.
   Tell me which feature you want them for (e.g. boss gear sets, cosmetics/profile frames, reward chests).
 
+## Weekend invasions (update 1.29, new)
+The game uses pictures it already has until these arrive. All people are mafia-type humans.
+| Art | Count | Size | Notes |
+| --- | --- | --- | --- |
+| Invasion bosses | 4 | 1024×1024 | Viktor "Winter" Volkov (fur coat, snow), Johnny "Jackpot" Valentine (gold suit, casino), "Lights-Out" Louie Marrone (fedora, dark street, flashlight), Major Dirk "Warhead" Kessler (military coat, smoke) |
+| Invasion scenes | 4 | 1920×1080 | Whiteout (city frozen in a blizzard), Jackpot (streets turned into a neon casino), Blackout (dark city, power cut), Warzone (burning docks, armoured trucks) |
+| Invasion items | 4 | 400×400 | Volkov's Winter Coat, The House Always Wins (gold pistol), Midnight Getaway Car, Iron Convoy Half-Track |
+
+Files: `public/art/invasions/<whiteout, jackpot, blackout or warzone>_boss.jpg` and `_scene.jpg`, then fill in `ASSET_MAP.invasions` in `src/assetMap.js`.
+
 ## Still needed
 | Art | Count | Size | Notes |
 | --- | --- | --- | --- |

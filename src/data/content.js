@@ -1,5 +1,6 @@
 import { RANK_LEVELS } from './factions.js'
 import { LATE_DISTRICTS, LATE_JOBS, LATE_EXTRA_JOBS, LATE_EXTRA_DROPS, LATE_BOSSES, LATE_TROPHIES, LATE_EXCLUSIVES } from './lategame.js'
+import { INVASION_ITEMS } from './invasions.js'
 import { EVENT_ITEMS } from './events.js'
 import { BOSS_SETS, PIECES, pieceId, SET_ITEMS, EXTRA_CONTRABAND, EXTRA_COLLECTIONS, EXTRA_JOB_LOOT, LOOT_CHANCE } from './sets.js'
 // Game content tables (GDD §3, §6). Jobs marked `spec: true` come straight from the GDD;
@@ -193,7 +194,7 @@ ITEMS.push(
   trophy('t_gunship', 'vehicle', 'Cartel Gunship', 90, 70, 'helicopter'),
 )
 
-ITEMS.push(...SET_ITEMS, ...EVENT_ITEMS, ...LATE_TROPHIES.map((t) => trophy(...t)))
+ITEMS.push(...SET_ITEMS, ...EVENT_ITEMS, ...INVASION_ITEMS, ...LATE_TROPHIES.map((t) => trophy(...t)))
 
 // ---- District bosses: unlock once every job in the district has Bronze mastery ----
 export const BOSSES = {

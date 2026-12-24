@@ -6,6 +6,7 @@ import { ZONES, TURF_WAR, HQ_RAID } from '../src/data/hq.js'
 import { DISTRICTS } from '../src/data/content.js'
 import { TURF, WAR, RIVAL_CLANS, realSlots } from '../src/data/clan.js'
 import { zoneStrength, zoneDefense, hqDefense, zoneUnlocked, ensureHq } from '../src/game/hq.js'
+import { invasionAt, freshInvasion } from '../src/game/invasion.js'
 import { clanLevel, addClanXp, warPoints, comeHome } from '../src/game/clan.js'
 import { scoreEvent } from '../src/game/events.js'
 import { rankIndexForLevel } from '../src/data/factions.js'
@@ -30,6 +31,9 @@ export const WORLD_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS family_bosses_leader ON family_bosses (leader_id, id)`,
   `CREATE TABLE IF NOT EXISTS family_boss_hits (boss_id INT NOT NULL REFERENCES family_bosses(id) ON DELETE CASCADE, account_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     damage DOUBLE PRECISION NOT NULL, hits INT NOT NULL, claimed BOOLEAN NOT NULL DEFAULT false, PRIMARY KEY (boss_id, account_id))`,
+  // Weekend invasions: one shared city per weekend (state is the same object the offline game keeps in s.invasion)
+  `CREATE TABLE IF NOT EXISTS invasions (week INT PRIMARY KEY, state JSONB NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS invasion_hits (week INT NOT NULL, account_id INT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, points INT NOT NULL, PRIMARY KEY (week, account_id))`,
 ]
 /** The account that leads this account's Family (itself when it isn't a member of someone else's). */
 const FID = '(SELECT coalesce((SELECT leader_id FROM family_members WHERE account_id = $1), $1))'
@@ -70,12 +74,16 @@ const FAMILY_SELECT = `SELECT l.account_id AS leader_id, la.username, l.boss_nam
       FROM family_bosses b WHERE b.leader_id = l.account_id ORDER BY b.id DESC LIMIT 1) AS boss
   FROM players l JOIN accounts la ON la.id = l.account_id WHERE l.account_id = ${FID}`
 
+const INVASION_SELECT = (week) => `(SELECT json_build_object('state', (SELECT state FROM invasions WHERE week = ${week}::int),
+    'top', (SELECT coalesce(json_agg(x), '[]'::json) FROM (SELECT p.boss_name AS name, p.faction, h.points FROM invasion_hits h JOIN players p ON p.account_id = h.account_id WHERE h.week = ${week}::int ORDER BY h.points DESC LIMIT 10) x)))`
+
 /** Copies the shared world into a player's save (called whenever a save is loaded online). */
 export async function syncIntoState(t, accountId, s) {
   const zones = (await t.query(ZONE_SELECT)).rows
   const war = (await t.query(WAR_SELECT, [accountId])).rows[0] || null
   const fam = (await t.query(FAMILY_SELECT, [accountId])).rows[0] || null
-  applyWorld(s, accountId, zones, war, fam)
+  const invasion = (await t.query(`SELECT ${INVASION_SELECT('$1')} AS v`, [invasionAt().week])).rows[0].v
+  applyWorld(s, accountId, zones, war, fam, invasion)
   if (war && s.clan && Date.now() >= new Date(war.ends).getTime()) await settleRealWar(t, accountId, s, war)
   return s
 }
@@ -89,8 +97,9 @@ export async function loadFast(db, accountId) {
     `SELECT p.state, p.rev,
        (SELECT coalesce(json_agg(z), '[]'::json) FROM (${ZONE_SELECT}) z) AS zones,
        (SELECT row_to_json(w) FROM (${WAR_SELECT}) w) AS war,
-       (SELECT row_to_json(f) FROM (${FAMILY_SELECT}) f) AS fam
-     FROM players p WHERE p.account_id = $1`, [accountId])).rows[0]
+       (SELECT row_to_json(f) FROM (${FAMILY_SELECT}) f) AS fam,
+       ${INVASION_SELECT('$2')} AS invasion
+     FROM players p WHERE p.account_id = $1`, [accountId, invasionAt().week])).rows[0]
   return r || null
 }
 /** True when the war has ended and still needs settling (that path writes, so it uses a transaction). */
@@ -115,8 +124,10 @@ export async function saveFast(db, accountId, s, rev) {
   return r.rows[0].n === 1
 }
 
-function applyWorld(s, accountId, zones, w, fam) {
+function applyWorld(s, accountId, zones, w, fam, invasion) {
   s.online = true
+  const at = invasionAt()
+  if (at.inv) s.invasion = { ...(invasion?.state || freshInvasion(at.week, at.starts)), top: invasion?.top || [] }
   ensureHq(s)
   applyFamily(s, accountId, fam)
   const fid = s.membership?.leaderId || accountId
@@ -288,6 +299,19 @@ export async function attackShared(t, accountId, s, map, zoneId) {
     if (os) { log(os, `${s.bossName} took ${name} from you${city ? '' : 'r Family'}. Win it back!`, 'loss'); os.unread = (os.unread || 0) + 1; await saveOther(t, prevOwner, os) }
   }
   return { ok: true }
+}
+
+/** Defend the shared city: runs the same rules as the offline game on the one copy all players share. */
+export async function defendShared(t, accountId, s, fn, ...args) {
+  const at = invasionAt()
+  if (!at.live) return { error: 'The city is quiet right now.' }
+  await t.query('INSERT INTO invasions (week, state) VALUES ($1, $2) ON CONFLICT DO NOTHING', [at.week, freshInvasion(at.week, at.starts)])
+  const city = (await t.query('SELECT state FROM invasions WHERE week = $1 FOR UPDATE', [at.week])).rows[0].state
+  const r = fn(s, city, ...args)
+  if (r.error) return r
+  await t.query('UPDATE invasions SET state = $2 WHERE week = $1', [at.week, city])
+  await t.query('INSERT INTO invasion_hits (week, account_id, points) VALUES ($1, $2, $3) ON CONFLICT (week, account_id) DO UPDATE SET points = $3', [at.week, accountId, s.inv.points])
+  return r
 }
 
 export async function fortifyShared(t, accountId, s, zoneId) {

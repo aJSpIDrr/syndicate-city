@@ -1,7 +1,8 @@
-import { Users, Briefcase, Building2, Sword, Swords, Vault, Trophy, Sparkles, Castle, Home, Map } from 'lucide-react'
+import { Siren, Users, Briefcase, Building2, Sword, Swords, Vault, Trophy, Sparkles, Castle, Home, Map } from 'lucide-react'
 
 export const TABS = [
   { id: 'family', label: 'Boss & Ranks', short: 'Boss', icon: Users },
+  { id: 'invasion', label: 'City Under Attack', short: 'Invasion', icon: Siren },
   { id: 'jobs', label: 'The Jobs', short: 'Jobs', icon: Briefcase },
   { id: 'realestate', label: 'Real Estate', short: 'Estate', icon: Building2 },
   { id: 'arsenal', label: 'The Arsenal', short: 'Arsenal', icon: Sword },

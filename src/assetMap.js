@@ -80,3 +80,12 @@ ASSET_MAP.worldLeaders = Object.fromEntries(['blackhand', 'ironcrown', 'redlotus
 export const sigWeaponUrl = (factionId, tier) => ASSET_MAP.signatureWeaponTiers[factionId]?.[tier] || ASSET_MAP.signatureWeapons[factionId] || null
 
 export const avatarUrl = (factionId, rank /* 0-based */) => ASSET_MAP.rankAvatars[factionId]?.[rank + 1] || null
+
+// Weekend invasions. Until real art arrives, leaders use portraits already in the game.
+// New art: public/art/invasions/<id>_boss.jpg (square) and <id>_scene.jpg (wide), then fill in the lines below.
+ASSET_MAP.invasions = {
+  // whiteout: { boss: './art/invasions/whiteout_boss.jpg', scene: './art/invasions/whiteout_scene.jpg' },
+}
+export const invasionPortrait = (inv) => ASSET_MAP.invasions[inv.id]?.boss || `./art/${inv.portrait}.jpg`
+// Weekend items borrow pictures already in the game until their own art arrives
+for (const [id, like] of [['i_whiteout', 'trench'], ['i_jackpot', 'pistol45'], ['i_blackout', 'musclecar'], ['i_warzone', 'tank']]) ASSET_MAP.items[id] ??= ASSET_MAP.items[like]

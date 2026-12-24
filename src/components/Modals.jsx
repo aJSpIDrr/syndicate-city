@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ONLINE, API_URL } from '../game/online'
 import { exportSave } from '../game/engine'
-import { soundEnabled, setSoundEnabled } from '../game/sound'
+import { soundEnabled, setSoundEnabled, musicEnabled, setMusicEnabled } from '../game/sound'
+import { effectsEnabled, setEffectsEnabled } from '../fx/fx'
 import { BUILD } from './UpdateBanner'
 import { CHANGELOG } from '../data/changelog'
 import { ArrowRight, Coins, Zap, Grab, Package, FlaskConical, Landmark, Stethoscope } from 'lucide-react'
@@ -173,6 +174,8 @@ export function BackupPanel({ s, onRestore }) {
 
 export function SettingsModal({ open, onClose, s, onReset, onRestore, onUpdates, online, user, onLogout }) {
   const [sound, setSound] = useState(soundEnabled())
+  const [music, setMusic] = useState(musicEnabled())
+  const [lively, setLively] = useState(effectsEnabled())
   const [confirm, setConfirm] = useState(false)
   const f = getFaction(s.factionId)
   return (
@@ -187,6 +190,14 @@ export function SettingsModal({ open, onClose, s, onReset, onRestore, onUpdates,
       <label className="mt-4 flex cursor-pointer items-center justify-between rounded-lg border border-line bg-black/20 p-3">
         <span className="text-sm font-semibold text-stone-200">Sound effects</span>
         <input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setSoundEnabled(e.target.checked) }} className="h-4 w-4 accent-[var(--accent)]" />
+      </label>
+      <label className="mt-2 flex cursor-pointer items-center justify-between rounded-lg border border-line bg-black/20 p-3">
+        <span className="text-sm font-semibold text-stone-200">Music (during weekend invasions)</span>
+        <input type="checkbox" checked={music} onChange={(e) => { setMusic(e.target.checked); setMusicEnabled(e.target.checked) }} className="h-4 w-4 accent-[var(--accent)]" />
+      </label>
+      <label className="mt-2 flex cursor-pointer items-center justify-between rounded-lg border border-line bg-black/20 p-3">
+        <span className="text-sm font-semibold text-stone-200">Animations and screen effects</span>
+        <input type="checkbox" checked={lively} onChange={(e) => { setLively(e.target.checked); setEffectsEnabled(e.target.checked) }} className="h-4 w-4 accent-[var(--accent)]" />
       </label>
       {online ? (
         <div className="mt-3 flex items-center justify-between rounded-lg border border-line bg-black/20 p-3">
