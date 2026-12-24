@@ -46,7 +46,7 @@ export async function fightTargets(db, me, s) {
     const block = self ? 'You' : family.has(r.account_id) ? 'Your Family' : blockReason(s, os, d, { fought: r.fought, payback: r.payback, bounty: r.collect > 0 })?.short
     return {
       username: r.username, name: os.bossName, faction: os.factionId, level: os.level, rank: rankIndexForLevel(os.level), crew: os.family, def: d.pDef, health: Math.round((os.health / d.maxHealth) * 100),
-      aura: auraOf(os), bounty: r.bounty || 0, payback: r.payback, near: r.near, left: Math.max(0, PVP.perDay - r.fought), block: block || null,
+      aura: auraOf(os), wear: os.wear, bounty: r.bounty || 0, payback: r.payback, near: r.near, left: Math.max(0, PVP.perDay - r.fought), block: block || null,
     }
   }).sort((a, b) => Number(b.payback) - Number(a.payback) || a.level - b.level)
 }
@@ -149,11 +149,11 @@ export async function placeBounty(t, me, s, username, rawAmount) {
 export function makeBoard(db) {
   let list = null, at = 0, busy = null
   const refresh = () => (busy ??= db.query(
-    `SELECT p.account_id AS id, a.username, p.boss_name AS name, p.faction, p.level, p.state->'mastery' AS mastery, p.state->'stats' AS stats, p.state->'family' AS family, p.state->'sigTier' AS "sigTier",
+    `SELECT p.account_id AS id, a.username, p.boss_name AS name, p.faction, p.level, p.state->'mastery' AS mastery, p.state->'stats' AS stats, p.state->'family' AS family, p.state->'sigTier' AS "sigTier", p.state->'wear' AS wear,
        coalesce(l.state->'clan'->>'tag', '') AS tag
      FROM players p JOIN accounts a ON a.id = p.account_id LEFT JOIN family_members m ON m.account_id = p.account_id LEFT JOIN players l ON l.account_id = coalesce(m.leader_id, p.account_id)
      ORDER BY p.level DESC LIMIT 1000`).then((r) => {
-    list = r.rows.map((x) => ({ id: x.id, username: x.username, name: x.name, faction: x.faction, level: x.level, tag: x.tag, respect: E.respectOf(x) })).sort((a, b) => b.respect - a.respect)
+    list = r.rows.map((x) => ({ id: x.id, username: x.username, name: x.name, faction: x.faction, level: x.level, tag: x.tag, wear: x.wear || {}, respect: E.respectOf(x) })).sort((a, b) => b.respect - a.respect)
     at = Date.now()
   }).catch((e) => console.error('leaderboard', e.message)).finally(() => { busy = null }))
   const rankOf = (id, s) => { const mine = E.respectOf(s); return list.filter((x) => x.id !== id && x.respect > mine).length + 1 }

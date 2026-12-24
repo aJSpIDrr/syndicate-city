@@ -10,12 +10,13 @@ import { ASSET_MAP } from '../assetMap'
 import { rankIndexForLevel } from '../data/factions'
 import { Section, Bar, Stat } from './ui'
 import Avatar from './Avatar'
+import { BossCardButton } from './BossCard'
 import Crest from './Crest'
 import { fmtLeft } from './tabs/PerksTab'
 
 const Person = ({ p, children, tag }) => (
   <div className="row">
-    <Avatar factionId={p.faction} rank={rankIndexForLevel(p.level)} size={40} />
+    <BossCardButton boss={p}><Avatar factionId={p.faction} rank={rankIndexForLevel(p.level)} size={40} wear={p.wear} /></BossCardButton>
     <div className="min-w-0 flex-1">
       <div className="truncate font-bold text-stone-100">{p.name} <span className="text-[11px] font-normal text-pink-300">@{p.username}</span></div>
       <div className="truncate text-[11px] text-stone-400">{tag ? `${tag} · ` : ''}{getFaction(p.faction).name} · Lv {p.level}{p.contributed > 0 && ` · gave ${money(p.contributed)}`}</div>

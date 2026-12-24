@@ -6,6 +6,8 @@ import * as Q from './hq.js'
 import { setAura } from './sets.js'
 import { defendFront, startShootout, endShootout, claimDefender, claimInvasion, answerAmbush } from './invasion.js'
 import { claimEventGoal } from './events.js'
+import { buyLook, wearLook } from './style.js'
+import { buyMansion, throwParty } from './mansion.js'
 
 export const ACTIONS = {
   doJob: E.doJob, doJobRepeat: E.doJobRepeat, hireCrew: E.hireCrew, spendSkill: E.spendSkill,
@@ -22,7 +24,7 @@ export const ACTIONS = {
   upgradeHq: Q.upgradeHq, buildRoom: Q.buildRoom, equipHqGear: Q.equipHqGear, unequipHqGear: Q.unequipHqGear,
   collectSafe: Q.collectSafe, refreshRivalHqs: Q.refreshRivalHqs, raidHq: Q.raidHq, attackZone: Q.attackZone,
   fortifyZone: Q.fortifyZone, collectTurf: Q.collectTurf,
-  setAura, claimEventGoal,
+  setAura, claimEventGoal, buyLook, wearLook, buyMansion, throwParty,
   defendFront, startShootout, endShootout, claimDefender, claimInvasion, answerAmbush,
 }
 export const DEV_ACTIONS = { devLevels: E.devLevels, devGold: E.devGold, devCash: E.devCash }

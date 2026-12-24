@@ -120,3 +120,8 @@ body { font-size: 13px; }
 .inv-warzone .box-head { background: linear-gradient(90deg, rgba(10,8,8,.96) 55%, rgba(10,8,8,.55)), repeating-linear-gradient(-45deg, #FACC15 0 12px, #1C1917 12px 24px); border-bottom-color: #FB7185; }
 .calm .flashlight { animation: none; opacity: .7; }
 .calm * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+
+/* ---------- Wardrobe and mansion ---------- */
+.boss-card { padding: 3px; border-radius: 12px; background: linear-gradient(145deg, var(--edge-a), var(--edge-b) 45%, var(--edge-a) 60%, var(--edge-b)); box-shadow: 0 10px 24px rgba(0,0,0,.7); }
+.boss-card.aura { border-radius: 12px; }
+.mansion-owned { box-shadow: 0 0 12px rgba(212,175,55,.25); }

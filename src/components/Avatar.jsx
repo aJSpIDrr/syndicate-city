@@ -1,5 +1,6 @@
 import { getFaction } from '../data/factions'
 import { avatarUrl } from '../assetMap'
+import { getLook } from '../data/style'
 
 // Frame tiers (GDD §7.2): Iron → Brushed Steel → Enamel → Ornate Gold & Diamond.
 export function frameTier(rank) {
@@ -15,13 +16,15 @@ const JACKETS = ['#4B3F33', '#3E3A36', '#4A4D52', '#2E3136', '#24272C', '#17191C
 /**
  * Evolving boss portrait. Uses the ASSET_MAP image when provided, otherwise a stylised SVG
  * whose clothing, accessories, backdrop and frame change with each of the 10 ranks.
+ * `wear` = looks from the Wardrobe; only the edge shows here, so nothing covers the face.
  */
-export default function Avatar({ factionId, rank = 0, size = 72, locked = false, className = '', aura = null }) {
+export default function Avatar({ factionId, rank = 0, size = 72, locked = false, className = '', aura = null, wear = null }) {
   const f = getFaction(factionId)
   const st = f.style
   const tier = frameTier(rank)
   const url = avatarUrl(factionId, rank)
   const uid = `${factionId}-${rank}-${size}`
+  const edge = wear?.frame ? getLook('frame', wear.frame)?.edge : null
   const skin = SKIN[factionId]
   const has = (k) => st[k] !== undefined && rank >= st[k]
   const hat = st.hats[rank]
@@ -31,7 +34,7 @@ export default function Avatar({ factionId, rank = 0, size = 72, locked = false,
   if (factionId === 'triad' && rank >= 9) jacket = '#0E2E24'
   if (factionId === 'sinaloa' && rank === 5) jacket = '#ECE8DC'
   const hair = has('grey') ? '#B9B9B9' : '#1B1612'
-  const frame = {
+  const frame = edge ? { a: edge[1], b: edge[0], w: 4 } : {
     iron: { a: '#3B3E43', b: '#6B6F75', w: 4 },
     steel: { a: '#7C858E', b: '#D3D9DE', w: 4 },
     enamel: { a: f.enamel, b: '#E4C77A', w: 5 },
@@ -162,12 +165,12 @@ export default function Avatar({ factionId, rank = 0, size = 72, locked = false,
 
         {/* Frame */}
         <rect x={frame.w / 2 + 1} y={frame.w / 2 + 1} width={100 - frame.w - 2} height={100 - frame.w - 2} rx="8" fill="none" stroke={`url(#fr-${uid})`} strokeWidth={frame.w} />
-        {tier.key === 'enamel' && <rect x="8" y="8" width="84" height="84" rx="5" fill="none" stroke="#E4C77A" strokeWidth=".8" />}
-        {tier.key === 'gold' && [[6, 6], [94, 6], [6, 94], [94, 94]].map(([x, y], i) => (
+        {!edge && tier.key === 'enamel' && <rect x="8" y="8" width="84" height="84" rx="5" fill="none" stroke="#E4C77A" strokeWidth=".8" />}
+        {!edge && tier.key === 'gold' && [[6, 6], [94, 6], [6, 94], [94, 94]].map(([x, y], i) => (
           <path key={i} d={`M${x} ${y - 4} l4 4 l-4 4 l-4 -4 Z`} fill="#E8F6FF" stroke="#8A6D1F" strokeWidth=".6" />
         ))}
-        {tier.key === 'gold' && <path d="M42 4 l4 -3 l4 3 l4 -3 l4 3 v3 h-16 Z" fill="#F5D77A" stroke="#8A6D1F" strokeWidth=".5" />}
-        {tier.key === 'iron' && [[9, 9], [91, 9], [9, 91], [91, 91]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.3" fill="#8E9297" />)}
+        {!edge && tier.key === 'gold' && <path d="M42 4 l4 -3 l4 3 l4 -3 l4 3 v3 h-16 Z" fill="#F5D77A" stroke="#8A6D1F" strokeWidth=".5" />}
+        {!edge && tier.key === 'iron' && [[9, 9], [91, 9], [9, 91], [91, 91]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.3" fill="#8E9297" />)}
       </svg>
       {url && (
         <img src={url} alt="" loading="lazy" className="absolute inset-[8%] h-[84%] w-[84%] rounded-md object-cover"

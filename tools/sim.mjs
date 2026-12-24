@@ -3,6 +3,8 @@
 //   checkInMinutes = how often the bot "opens the game" (default 10). Time passes between check-ins.
 import * as E from '../src/game/engine.js'
 import { JOBS, ITEMS, PROPERTIES, BOSSES, ACHIEVEMENTS, getItem } from '../src/data/content.js'
+import { MANSION_PIECES } from '../src/data/mansion.js'
+import { buyMansion, throwParty, roomsDone, piecesOwned } from '../src/game/mansion.js'
 import { getFaction } from '../src/data/factions.js'
 
 const factionId = process.argv[2] || 'families'
@@ -145,6 +147,8 @@ for (let step = 0; step < steps; step++) {
   for (let i = 0; i < 20 && s.cash > E.hireCost(s) * 3; i++) s = E.hireCrew(s, 1)
   for (let i = 0; i < 5 && buyProperty(); i++);
   gearUp()
+  for (const p of MANSION_PIECES) if (!s.mansion[p.id] && s.level >= p.level && (p.gold ? s.gold >= p.gold : s.cash >= p.cash * 3)) s = buyMansion(s, p.id)
+  s = throwParty(s)
   if (s.cash > 0) s = E.deposit(s, s.cash)
 }
 
@@ -167,4 +171,5 @@ if (process.env.DEBUG_BOSS) for (const id of Object.keys(BOSSES)) {
   const st = E.bossStats(id)
   console.log(id, 'unlocked', E.bossUnlocked(s, id), 'state', JSON.stringify(E.bossState(s, id)), 'bossDef', st.def, 'stars', JOBS.filter((j) => j.district === id).map((j) => s.mastery[j.id]?.star || 0).join(','))
 }
+console.log(`Mansion: ${piecesOwned(s)} pieces, ${roomsDone(s)} rooms finished, ${s.stats.parties || 0} parties`)
 console.log('World Enemy leaders defeated:', s.stats.worldKills || 0, '· trophies:', Object.keys(s.inventory).filter((k) => k.startsWith('w_')).join(', ') || 'none')

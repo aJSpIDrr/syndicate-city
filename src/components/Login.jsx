@@ -25,7 +25,7 @@ export default function Login({ onAuth, addEmail = false }) {
   const titles = { login: 'Log In', signup: 'Create Account', forgot: 'Forgot Password', reset: 'Set a New Password', email: 'Add Your Email' }
   const input = 'w-full rounded border border-line bg-black/40 px-3 py-2 text-stone-100 outline-none focus:border-gold'
   return (
-    <div className="flex min-h-full items-center justify-center px-4 py-10 noir-grain">
+    <div className="flex min-h-full items-center justify-center bg-cover bg-center px-4 py-10" style={{ backgroundImage: `linear-gradient(rgba(6,7,9,.35), rgba(6,7,9,.75)), url(${ASSET_MAP.login})` }}>
       <form onSubmit={submit} className="box w-full max-w-sm">
         <div className="box-head"><span>{titles[mode]}</span></div>
         <div className="space-y-3 p-4">

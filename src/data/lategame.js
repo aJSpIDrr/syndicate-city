@@ -50,4 +50,14 @@ export const LATE_EXCLUSIVES = [
   ['x_skull', 'armor', 'Gold Skull Battle Armor', 60, 190, 130, 85, 'tacsuit'],
   ['x_hyper', 'vehicle', 'Midnight Hypercar', 135, 105, 85, 50, 'musclecar'],
   ['x_goldheli', 'vehicle', 'Gold Crest Helicopter', 170, 150, 140, 85, 'helicopter'],
+  // Heavy gear (update 1.30)
+  ['x_skullgun', 'weapon', 'Black Skull Shotgun', 108, 40, 65, 40, 'shotgun'],
+  ['x_shark', 'weapon', 'Shark-Mouth Launcher', 138, 52, 105, 65, 'sniper'],
+  ['x_minigun', 'weapon', 'Boardwalk Minigun', 200, 72, 190, 100, 'ak47'],
+  ['x_midnight', 'armor', 'Midnight Trench and Fedora', 40, 126, 65, 40, 'trench'],
+  ['x_goldsuit', 'armor', 'Golden Wedding Suit', 52, 163, 105, 65, 'trench'],
+  ['x_crimson', 'armor', 'Crimson Power Armor', 75, 230, 190, 100, 'tacsuit'],
+  ['x_hotrod', 'vehicle', 'Skull Hot Rod', 118, 97, 70, 40, 'musclecar'],
+  ['x_goldyacht', 'vehicle', 'Golden Empress Yacht', 152, 126, 112, 65, 'speedboat'],
+  ['x_streettank', 'vehicle', 'Crimson Street Tank', 205, 185, 200, 100, 'helicopter'],
 ]
