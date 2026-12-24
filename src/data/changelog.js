@@ -2,6 +2,24 @@
 // players see a "What's New" popup once when the top entry's id changes.
 export const CHANGELOG = [
   {
+    id: '1.29',
+    date: '2026-12-25',
+    title: 'City Under Attack',
+    items: [
+      'Weekend invasions: every weekend a crew from out of town attacks the whole city, from Friday evening to Sunday night. All bosses defend it together. Four crews take turns.',
+      'Whiteout: the Volkov Bratva bring the Siberian winter. Energy refills 50% faster, but Health comes back at half speed.',
+      'Jackpot: the High Rollers of Las Vegas turn every job into a slot machine, paying up to 10 times the cash.',
+      'Blackout: the Midnight Outfit cut the power. You play by flashlight, with more job cash and more loot.',
+      'Warzone: the Iron Convoy shell the city. More critical hits, more Stamina and more cash from fights, but jobs pay less.',
+      'Shootouts: hold the line yourself in a live 30-second gunfight. Good shooting pushes the invaders back much faster.',
+      'Six places can fall: lose the Docks, the Bank or the Power Station and everyone feels it. Beat all three waves to save the city.',
+      'In the first 10 minutes of every hour of an invasion, your hits count double.',
+      'Ambushes: invaders can jump you after a job. Fight, pay or run.',
+      'Five defender rewards each weekend, a victory reward for saving the city, and four new legendary items.',
+      'New sounds, music for every invasion, and animations across the whole game. Turn each on or off in Settings.',
+    ],
+  },
+  {
     id: '1.28',
     date: '2026-12-24',
     title: 'The Whole Underworld',

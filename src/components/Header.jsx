@@ -1,10 +1,12 @@
 import { ASSET_MAP } from '../assetMap'
-import { Banknote, Coins, Zap, Grab, Cross, Star, Landmark, Mail, Settings, Plus, Skull, ScrollText, Gift } from 'lucide-react'
+import { Siren, Banknote, Coins, Zap, Grab, Cross, Star, Landmark, Mail, Settings, Plus, Skull, ScrollText, Gift } from 'lucide-react'
 import { getFaction } from '../data/factions'
 import { xpForNext, fmt, money, cityRank, HOSPITAL_THRESHOLD, activeBoosts, worldTemplate } from '../game/engine'
 import { DISTRICTS } from '../data/content'
 import { auraOf } from '../game/sets'
 import { fmtLeft } from './tabs/PerksTab'
+import { invasionAt } from '../game/invasion'
+import { clock } from './tabs/InvasionTab'
 import FactionBanner from './FactionBanner'
 import Avatar from './Avatar'
 import { TABS } from './tabs.js'
@@ -34,6 +36,8 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
   const f = getFaction(s.factionId)
   const need = xpForNext(s.level)
   const timer = (m, max) => (s[m] >= max ? 'Full' : `+${m === 'health' ? 2 : 1} in ${fmtTime(d.intervals[m] - s.regen[m])}`)
+  const inv = invasionAt()
+  const shown = inv.live ? inv.inv : inv.next.inv
   const injured = s.health < HOSPITAL_THRESHOLD
 
   return (
@@ -96,6 +100,18 @@ export default function Header({ s, d, tab, setTab, onOpen, badges, newUpdate, o
           </div>
         </div>
       </div>
+
+      {/* Weekend invasion alert: on while it runs, and as a warning the day before */}
+      {(inv.live || inv.next.starts - Date.now() < 86400000) && tab !== 'invasion' && (
+        <button onClick={() => setTab('invasion')} className={`block w-full border-b border-black text-left ${inv.live ? 'hazard' : 'bg-[#14161A]'}`}>
+          <div className="mx-auto flex max-w-[1000px] items-center gap-2 px-2 py-1.5 text-[12px] font-bold text-white">
+            <Siren size={15} className="shrink-0 animate-pulse" style={{ color: shown.color }} />
+            <span className="truncate">{inv.live ? `${shown.gang} are attacking the city!` : `${shown.gang} are on their way`}</span>
+            <span className="ml-auto shrink-0 tabular-nums">{clock((inv.live ? inv.ends : inv.next.starts) - Date.now())}</span>
+            {inv.live && <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[11px] uppercase text-red-800">Defend</span>}
+          </div>
+        </button>
+      )}
 
       {/* World Enemy alert */}
       {s.world && !s.world.defeated && !s.world.escaped && tab !== 'fight' && (

@@ -2,9 +2,10 @@
 // same engine the browser uses, and stores the result. The browser only shows state and sends actions.
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
 import { sendMail } from './mail.mjs'
-import { ensureWorld, syncIntoState, loadFast, saveFast, applyWorld, warNeedsSettling, syncWarScore, attackShared, fortifyShared, hqTargets, raidPlayerHq, familyList, declareRealWar } from './world.mjs'
+import { ensureWorld, syncIntoState, loadFast, saveFast, applyWorld, warNeedsSettling, syncWarScore, attackShared, fortifyShared, defendShared, hqTargets, raidPlayerHq, familyList, declareRealWar } from './world.mjs'
 import { PVP_SCHEMA, fightTargets, fightPlayer, placeBounty, makeBoard } from './pvp.mjs'
 import { requestJoin, answerRequest, removeMember, leaveFamily, contribute, startFamilyBoss, hitFamilyBoss, claimFamilyBoss } from './families.mjs'
+import { defendOn, shootoutOn } from '../src/game/invasion.js'
 import * as Clan from '../src/game/clan.js'
 import * as E from '../src/game/engine.js'
 import { ACTIONS, DEV_ACTIONS, cleanArgs } from '../src/game/actions.js'
@@ -81,7 +82,7 @@ export function makeApp(db, { dev = process.env.DEV_TOOLS === '1', origins = (pr
       if (!row) return { status: 404, body: { error: 'No boss yet.' } }
       if (warNeedsSettling(row.war, row.fam, accountId)) break // rare: a war just ended and must be paid out inside a transaction
       let s = E.tick(E.migrate(row.state))
-      applyWorld(s, accountId, row.zones, row.war, row.fam)
+      applyWorld(s, accountId, row.zones, row.war, row.fam, row.invasion)
       const next = board.stamp(accountId, fn(s))
       if (await saveFast(db, accountId, next, row.rev)) return { status: 200, body: { state: next } }
     }
@@ -189,7 +190,8 @@ export function makeApp(db, { dev = process.env.DEV_TOOLS === '1', origins = (pr
       if (!fn) return { status: 400, body: { error: 'Unknown action.' } }
       if (!args) return { status: 400, body: { error: 'Bad action arguments.' } }
       // Turf actions use the shared online map instead of the single-player rules
-      const onMap = { attackZone: (s, t) => attackShared(t, user, s, 'city', args[0]), pushTurf: (s, t) => attackShared(t, user, s, 'family', args[0]), fortifyZone: (s, t) => fortifyShared(t, user, s, args[0]) }[action]
+      const onMap = { attackZone: (s, t) => attackShared(t, user, s, 'city', args[0]), pushTurf: (s, t) => attackShared(t, user, s, 'family', args[0]), fortifyZone: (s, t) => fortifyShared(t, user, s, args[0]),
+        defendFront: (s, t) => defendShared(t, user, s, defendOn, args[0]), endShootout: (s, t) => defendShared(t, user, s, shootoutOn, args[0], args[1]) }[action]
       if (onMap) return withPlayer(user, async (s, t) => { const r = await onMap(s, t); return r.error ? { status: 400, body: { error: r.error } } : refreshed(t, user, s) })
       return quickPlayer(user, (s) => {
         if (leaderOnly.has(action) && !s.clan) { E.toast(s, 'Only the head of a Family can do that.', 'error'); return s }

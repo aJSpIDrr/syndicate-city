@@ -8,6 +8,7 @@ import { clanPerks, clanTick, clanEvent, familyDistricts } from './clan.js'
 import { hqPerks, hqTick, ensureHq } from './hq.js'
 import { TURF, RIVAL_CLANS } from '../data/clan.js'
 import { setPerks, rollSetPiece } from './sets.js'
+import { invasionPerks, invasionTick, spinReels, maybeAmbush } from './invasion.js'
 import { eventPerks, scoreEvent, eventClaimable } from './events.js'
 
 export const SAVE_KEY = 'syndicate-city-save-v1'
@@ -186,6 +187,7 @@ export function perksOf(s) {
   for (const [k, v] of Object.entries(hqPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(setPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(eventPerks())) add(k, v)
+  for (const [k, v] of Object.entries(invasionPerks(s))) add(k, v)
   return out
 }
 
@@ -198,10 +200,11 @@ export function derive(s) {
   const maxStamina = BASE.stamina + s.spent.maxStamina + s.bonus.maxStamina + g('maxStaminaFlat')
   const attack = BASE.attack + s.spent.attack + s.bonus.attack
   const defense = BASE.defense + s.spent.defense + s.bonus.defense
+  const speed = (k) => Math.max(0.2, 1 + g(k)) // an invasion can slow recovery down, but never stop it
   const intervals = {
-    energy: REGEN.energy.secs / (1 + g('energyRegen')),
-    stamina: REGEN.stamina.secs / (1 + g('staminaRegen')),
-    health: REGEN.health.secs / (1 + g('healthRegen')),
+    energy: REGEN.energy.secs / speed('energyRegen'),
+    stamina: REGEN.stamina.secs / speed('staminaRegen'),
+    health: REGEN.health.secs / speed('healthRegen'),
   }
   const bankFee = Math.max(0.01, (pk.bankFee ?? 0.10) - g('bankFeeCut'))
   const crit = sig.crit + g('crit')
@@ -272,6 +275,7 @@ export function tick(state, now = Date.now()) {
     : (Math.random() < dt / BALANCE.raidEverySecs ? 1 : 0)
   for (let i = 0; i < raids; i++) incomingRaid(s, d)
 
+  invasionTick(s, now)
   worldTick(s, now, dt)
   ensureOrders(s)
   clanTick(s, now, dt)
@@ -384,12 +388,14 @@ export function doJob(state, jobId) {
   const pk = perksOf(s)
   s.energy -= job.energy
   const turfBonus = familyDistricts(s).includes(job.district) ? TURF.jobCashBonus : 0
-  const cash = Math.floor(randInt(job.cashMin, job.cashMax) * (1 + (pk.jobCash || 0) + turfBonus))
+  const spin = spinReels()
+  const cash = Math.floor(randInt(job.cashMin, job.cashMax) * (1 + (pk.jobCash || 0) + turfBonus) * (spin?.mult ?? 1))
   const xp = Math.round(job.xp * (1 + (pk.jobXp || 0)))
   s.cash += cash
   s.stats.cashEarned += cash
   s.stats.jobs++
   const parts = [`+${money(cash)}`, `+${xp} XP`]
+  if (spin && spin.mult > 1) parts.unshift(spin.id === 'jackpot' ? 'JACKPOT x10!' : `Reels pay x${spin.mult}`)
 
   // Loot
   for (const drop of job.drops) {
@@ -422,8 +428,10 @@ export function doJob(state, jobId) {
   s.mastery[job.id] = m
   clanEvent(s, 'job')
   scoreEvent(s, 'job', job.energy)
+  maybeAmbush(s)
   toast(s, `${job.name}: ${parts.join(' · ')}`, 'win')
   gainXp(s, xp)
+  if (spin) s.toast.spin = spin
   return s
 }
 
@@ -752,16 +760,17 @@ export function markRead(state) { return { ...state, unread: 0 } }
 // ---------- jobs: repeat ----------
 export function doJobRepeat(state, jobId, times = 5) {
   const job = JOBS.find((j) => j.id === jobId)
-  let s = state, done = 0, cash = 0, xp = 0
+  let s = state, done = 0, cash = 0, xp = 0, best = null
   for (let i = 0; i < times; i++) {
     if (!job || s.energy < job.energy || jobBlockers(s, job).length) break
     const before = { cash: s.cash, xp: s.xp, level: s.level, stats: s.stats.cashEarned }
     s = doJob(s, jobId)
     done++
+    if (s.toast?.spin && (!best || s.toast.spin.mult > best.mult)) best = s.toast.spin
     cash += s.stats.cashEarned - before.stats
     xp += Math.round(job.xp * (1 + (perksOf(s).jobXp || 0)))
   }
-  if (done > 1) { s = clone(s); toast(s, `${job.name} x${done}: +${money(cash)} · +${xp} XP`, 'win') }
+  if (done > 1) { s = clone(s); toast(s, `${job.name} x${done}: +${money(cash)} · +${xp} XP${best?.mult > 1 ? ` · best spin x${best.mult}` : ''}`, 'win'); if (best) s.toast.spin = best }
   return s
 }
 
