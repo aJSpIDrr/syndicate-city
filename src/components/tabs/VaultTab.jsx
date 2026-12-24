@@ -1,6 +1,8 @@
 import { Check, Coins, Package } from 'lucide-react'
-import { CONTRABAND, COLLECTIONS, RARITY, ITEMS, BOSSES, DISTRICTS, getContraband, getItem } from '../../data/content'
+import { CONTRABAND, COLLECTIONS, RARITY, ITEMS, BOSSES, DISTRICTS, WORLD_ENEMIES, getContraband, getItem } from '../../data/content'
 import { vaultCollection, collectionReady, openCrate, GOLD_PRICES } from '../../game/engine'
+import { BOSS_SETS, PIECES, pieceId, SET_MIN_LEVEL } from '../../data/sets'
+import { hasPiece, setPieces, setComplete, setAura } from '../../game/sets'
 import { Section, ItemArt } from '../ui'
 
 export default function VaultTab({ s, run }) {
@@ -26,9 +28,11 @@ export default function VaultTab({ s, run }) {
         <p className="mt-3 text-xs text-stone-500">Contraband drops from Jobs (and Fight Club wins). Crates give 2 random pieces.</p>
       </Section>
 
+      <BossSets s={s} run={run} />
+
       <Section title="Boss Trophies">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {ITEMS.filter((i) => i.unique).map((t) => {
+          {ITEMS.filter((i) => i.unique && !i.set).map((t) => {
             const owned = (s.inventory[t.id] || 0) > 0
             const district = DISTRICTS.find((x) => BOSSES[x.id].reward.item === t.id)
             return (
@@ -76,5 +80,51 @@ export default function VaultTab({ s, run }) {
         </div>
       </Section>
     </div>
+  )
+}
+
+function BossSets({ s, run }) {
+  const done = BOSS_SETS.filter((b) => setComplete(s, b.id))
+  return (
+    <Section title="Boss Sets" right={<span className="text-[11px] text-stone-400">{done.length}/{BOSS_SETS.length} complete</span>}>
+      <p className="mb-3 text-[12px] text-stone-400">Each World Enemy gang carries the 4-piece set of its faction. From Level {SET_MIN_LEVEL}, take down the leader for a good chance at a piece you don't have. Finish a set for a permanent bonus, an aura and an achievement.</p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {BOSS_SETS.map((b) => {
+          const have = setPieces(s, b.id).length
+          const full = have === PIECES.length
+          const enemy = WORLD_ENEMIES.find((w) => w.faction === b.id)
+          const on = s.aura === b.id
+          return (
+            <div key={b.id} className="rounded border-2 bg-black/30 p-2" style={{ borderColor: full ? b.aura.color : '#2A2E35' }}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-bold text-stone-100">{b.name}</span>
+                <span className="text-[11px] font-bold" style={{ color: full ? b.aura.color : '#A8A29E' }}>{have}/4</span>
+              </div>
+              <div className="my-2 grid grid-cols-4 gap-1.5">
+                {PIECES.map((p) => {
+                  const it = getItem(pieceId(b.id, p))
+                  const owned = hasPiece(s, it.id)
+                  return (
+                    <div key={p} className="min-w-0 text-center" title={it.name}>
+                      <div className="h-16 rounded border bg-black/50" style={{ borderColor: owned ? b.aura.color : '#2A2E35', ...(!owned && { filter: 'grayscale(1) brightness(.4)' }) }}>
+                        <ItemArt kind="item" id={it.id} category={it.category} rarity={it.rarity} size={56} />
+                      </div>
+                      <div className={`mt-0.5 text-[10px] leading-tight ${owned ? 'text-stone-200' : 'text-stone-500'}`}>{it.name}</div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[11px]">
+                  <div className={full ? 'font-bold text-green-400' : 'text-stone-300'}>{b.bonusText}</div>
+                  <div className="text-stone-500">{full ? `${b.aura.name} aura unlocked` : `From ${enemy.name}`}</div>
+                </div>
+                {full && <button className="classic-btn-dark shrink-0" onClick={() => run(setAura, on ? '' : b.id)}>{on ? 'Aura on' : 'Use aura'}</button>}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </Section>
   )
 }

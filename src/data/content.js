@@ -1,4 +1,7 @@
 import { RANK_LEVELS } from './factions.js'
+import { LATE_DISTRICTS, LATE_JOBS, LATE_EXTRA_JOBS, LATE_EXTRA_DROPS, LATE_BOSSES, LATE_TROPHIES, LATE_EXCLUSIVES } from './lategame.js'
+import { EVENT_ITEMS } from './events.js'
+import { BOSS_SETS, PIECES, pieceId, SET_ITEMS, EXTRA_CONTRABAND, EXTRA_COLLECTIONS, EXTRA_JOB_LOOT, LOOT_CHANCE } from './sets.js'
 // Game content tables (GDD §3, §6). Jobs marked `spec: true` come straight from the GDD;
 // the others were added so every district has a short job chain.
 
@@ -95,6 +98,7 @@ export const CONTRABAND = [
   { id: 'briefcase', name: 'Briefcase of Drugs', rarity: 'rare' },
   { id: 'firearms', name: 'Illegal Firearms Shipment', rarity: 'epic' },
 ]
+CONTRABAND.push(...EXTRA_CONTRABAND)
 export const getContraband = (id) => CONTRABAND.find((c) => c.id === id)
 
 // Collection parts reference contraband ids, or `item:<id>` for arsenal items (consumed on vaulting).
@@ -102,6 +106,7 @@ export const COLLECTIONS = [
   { id: 'smuggler', name: "Smuggler's Crate Set", parts: ['cigarettes', 'alcohol', 'plates'], reward: { maxEnergy: 5 }, rewardText: '+5 Max Energy' },
   { id: 'heist', name: 'Heist Vault Set', parts: ['jewels', 'bullion', 'evidence'], reward: { attack: 15 }, rewardText: '+15 Attack' },
   { id: 'blackmarket', name: 'Black Market Arms Set', parts: ['briefcase', 'firearms', 'item:riotshield'], reward: { defense: 15 }, rewardText: '+15 Defense' },
+  ...EXTRA_COLLECTIONS,
 ]
 
 // ---- Real Estate ----
@@ -124,6 +129,7 @@ export const DISTRICTS = [
   { id: 'kowloon', name: 'Kowloon Harbor', city: 'Hong Kong', level: 17, tint: '#00513D' },
   { id: 'jozi', name: 'Jozi', city: 'Johannesburg', level: 22, tint: '#5C5346' },
   { id: 'border', name: 'The Border', city: 'Sinaloa', level: 28, tint: '#5E0B22' },
+  ...LATE_DISTRICTS,
 ]
 
 // req: { items: { itemId: qty }, family: n }   drops: [{ kind: 'item'|'contraband', id, chance }]
@@ -163,6 +169,7 @@ export const JOBS = [
   job('airfield', 'border', 'Airfield Cartel Run', 50, 15000, 22000, 140, { family: 30, items: { sniper: 15 } }, [{ kind: 'contraband', id: 'firearms', chance: 0.15 }], 'attack', true),
   job('tunnel', 'border', 'Dig a Border Tunnel', 45, 12000, 18000, 125, { family: 25 }, [{ kind: 'contraband', id: 'briefcase', chance: 0.12 }], 'defense'),
   job('generals', 'border', 'Buy Off a General', 55, 17000, 25000, 155, { family: 35, items: { helicopter: 5 } }, [{ kind: 'contraband', id: 'firearms', chance: 0.10 }], 'energy'),
+  ...LATE_JOBS.map((j) => job(...j)),
 ]
 
 export const MASTERY_REWARD = {
@@ -186,6 +193,8 @@ ITEMS.push(
   trophy('t_gunship', 'vehicle', 'Cartel Gunship', 90, 70, 'helicopter'),
 )
 
+ITEMS.push(...SET_ITEMS, ...EVENT_ITEMS, ...LATE_TROPHIES.map((t) => trophy(...t)))
+
 // ---- District bosses: unlock once every job in the district has Bronze mastery ----
 export const BOSSES = {
   docks: { name: 'Big Sal, the Dockmaster', level: 6, energy: 5, reward: { gold: 10, cash: 3000, item: 't_hook' } },
@@ -196,6 +205,7 @@ export const BOSSES = {
   kowloon: { name: 'Dragon Head Wong', level: 26, energy: 27, reward: { gold: 20, cash: 160000, item: 't_junk' } },
   jozi: { name: 'Grootbaas Venter', level: 32, energy: 38, reward: { gold: 25, cash: 300000, item: 't_vest' } },
   border: { name: 'El Escorpión', level: 40, energy: 52, reward: { gold: 30, cash: 600000, item: 't_gunship' } },
+  ...LATE_BOSSES,
 }
 
 // ---- Daily login reward (7-day streak, then repeats) ----
@@ -232,8 +242,8 @@ export const TIERED = [
   { group: 'fam', title: 'Small Army', desc: 'Grow your crew to {n}.', value: (s) => s.family, tiers: [[25, 10], [50, 20], [100, 30], [200, 45], [350, 70], [500, 100]] },
   { group: 'props', title: 'Landlord', desc: 'Own {n} properties.', value: propCount, tiers: [[10, 8], [25, 15], [50, 25], [100, 35], [200, 60]] },
   { group: 'bank', title: 'Offshore Account', desc: 'Have {n} in the Bank.', money: true, value: (s) => s.bank, tiers: [[100000, 10], [1000000, 25], [10000000, 50], [100000000, 100]] },
-  { group: 'stars', title: 'Master of the City', desc: 'Earn {n} mastery stars.', value: stars, tiers: [[10, 10], [24, 25], [60, 40], [120, 70], [192, 120]] },
-  { group: 'bosses', title: 'King of Every District', desc: 'Defeat {n} district bosses.', value: bossCount, tiers: [[2, 10], [4, 20], [8, 50]] },
+  { group: 'stars', title: 'Master of the City', desc: 'Earn {n} mastery stars.', value: stars, tiers: [[10, 10], [24, 25], [60, 40], [120, 70], [192, 120], [288, 200]] },
+  { group: 'bosses', title: 'King of Every District', desc: 'Defeat {n} district bosses.', value: bossCount, tiers: [[2, 10], [4, 20], [8, 50], [12, 120]] },
   { group: 'sets', title: 'Collector', desc: 'Vault {n} collection sets.', value: vaulted, tiers: [[1, 5], [3, 15], [10, 30], [25, 60]] },
   { group: 'mk', title: 'Mythic Arsenal', desc: 'Forge your signature weapon to Mk. {n}.', value: (s) => s.sigTier, tiers: [[4, 10], [7, 25], [10, 50]] },
   { group: 'world', title: 'Public Enemy Hunter', desc: 'Take down {n} World Enemy leaders.', value: (s) => s.stats.worldKills || 0, tiers: [[1, 10], [10, 40], [25, 70], [50, 120]] },
@@ -245,6 +255,12 @@ for (const t of TIERED) {
     const n = t.money ? '$' + target.toLocaleString('en-US') : target.toLocaleString('en-US')
     ACHIEVEMENTS.push({ id, group: t.group, tier: i + 1, tiers: t.tiers.length, title: `${t.title} ${ROMAN[i]}`, baseTitle: t.title, desc: t.desc.replace('{n}', n), target, value: t.value, reward: { gold } })
   })
+}
+
+// One achievement per finished boss set (a piece on display in the HQ still counts)
+for (const b of BOSS_SETS) {
+  const have = (s) => PIECES.filter((p) => { const id = pieceId(b.id, p); return (s.inventory[id] || 0) > 0 || s.hq?.gear?.includes(id) }).length
+  ACHIEVEMENTS.push(ach(`set_${b.id}`, b.name, 'Collect all 4 pieces of this boss set.', 4, have, { gold: 40 }))
 }
 
 // ---- Orders: daily, weekly and monthly goals (progress = how much a stat grew this period) ----
@@ -281,6 +297,7 @@ export const EXCLUSIVES = [
   excl('x_limo', 'vehicle', 'Armored Presidential Limo', 45, 60, 22, 15, 'armoredsedan'),
   excl('x_yacht', 'vehicle', 'Midnight Mega Yacht', 70, 65, 35, 22, 'speedboat'),
   excl('x_jet', 'vehicle', 'Private Smuggling Jet', 100, 90, 55, 32, 'helicopter'),
+  ...LATE_EXCLUSIVES.map((x) => excl(...x)),
 ]
 ITEMS.push(...EXCLUSIVES)
 
@@ -351,8 +368,10 @@ const EXTRA_JOBS = {
   kowloon: ['Run Fan-Tan Tables', 'Smuggle Rare Seafood', 'Forge Designer Handbags', 'Raid a Jade Workshop', 'Seize a Harbour Ferry'],
   jozi: ['Sell Hot Cellphones', 'Tax a Taxi Rank', 'Ambush a Bullion Courier', 'Work an Illegal Mine Shaft', 'Hijack a Fuel Tanker'],
   border: ['Bribe a Customs Officer', 'Run Guns Across the River', 'Move a Tunnel Shipment', 'Hijack a Rival Cartel Plane', 'Take a Ranch by Force'],
+  ...LATE_EXTRA_JOBS,
 }
-const EXTRA_DROPS = { docks: 'cigarettes', midtown: 'alcohol', eastend: 'evidence', downtown: 'jewels', shinjuku: 'plates', kowloon: 'briefcase', jozi: 'bullion', border: 'firearms' }
+const EXTRA_DROPS = { docks: 'cigarettes', midtown: 'alcohol', eastend: 'evidence', downtown: 'jewels', shinjuku: 'plates', kowloon: 'briefcase', jozi: 'bullion', border: 'firearms', ...LATE_EXTRA_DROPS }
+const second = (id) => ({ kind: 'contraband', id, chance: LOOT_CHANCE[getContraband(id).rarity] })
 for (const [district, names] of Object.entries(EXTRA_JOBS)) {
   const base = JOBS.filter((j) => j.district === district)
   const e0 = Math.min(...base.map((j) => j.energy))
@@ -364,6 +383,6 @@ for (const [district, names] of Object.entries(EXTRA_JOBS)) {
     const cashMax = Math.round(cashPerE * energy * (1.02 + i * 0.03) / 10) * 10
     JOBS.push(job(`${district}_x${i + 1}`, district, name, energy, Math.round(cashMax * 0.65 / 10) * 10, cashMax, Math.round(xpPerE * energy * (1.02 + i * 0.03)),
       i >= 3 ? { family: Math.max(2, Math.round(base.reduce((t, j) => Math.max(t, j.req.family || 0), 0) || (i + 1) * 2)) } : {},
-      [{ kind: 'contraband', id: EXTRA_DROPS[district], chance: 0.06 + i * 0.01 }], ['attack', 'defense', 'energy'][i % 3]))
+      [{ kind: 'contraband', id: EXTRA_DROPS[district], chance: 0.06 + i * 0.01 }, second(EXTRA_JOB_LOOT[district][i])], ['attack', 'defense', 'energy'][i % 3]))
   })
 }

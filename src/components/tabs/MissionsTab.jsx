@@ -5,6 +5,7 @@ import { dailyStatus, claimDaily, achievementProgress, claimAchievement, money, 
 import { fmtLeft } from './PerksTab'
 import { Section } from '../ui'
 import Avatar from '../Avatar'
+import WeeklyEvent from '../WeeklyEvent'
 import { ASSET_MAP } from '../../assetMap'
 
 function Reward({ r }) {
@@ -57,9 +58,10 @@ export default function MissionsTab({ s, d, run }) {
     return tiers.find((a) => !s.achievements[a.id]) || tiers[tiers.length - 1]
   })
   const order = (a) => { const p = achievementProgress(s, a); return p.claimed ? 2 : p.done ? 0 : 1 }
-  const rest = ladders.sort((a, b) => order(a) - order(b))
+  const rest = [...ladders, ...ACHIEVEMENTS.filter((a) => a.id.startsWith('set_'))].sort((a, b) => order(a) - order(b))
   return (
     <div className="space-y-3">
+      <WeeklyEvent s={s} run={run} />
       <Section title="Daily Tribute">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-1 gap-1.5">

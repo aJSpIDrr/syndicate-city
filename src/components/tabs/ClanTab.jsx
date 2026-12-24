@@ -17,6 +17,7 @@ import { Section, Stat, Bar } from '../ui'
 import Avatar from '../Avatar'
 import Crest from '../Crest'
 import { fmtLeft } from './PerksTab'
+import { JoinFamilies, RealMembers, FamilyBoss, MemberHome } from '../RealFamily'
 
 const SpecChip = ({ spec }) => (
   <span className="chip" style={{ background: `${SPECIALTIES[spec].color}22`, color: SPECIALTIES[spec].color }}>{SPECIALTIES[spec].name}</span>
@@ -26,7 +27,8 @@ const Skill = ({ v }) => (
 )
 
 export default function ClanTab({ s, d, run }) {
-  if (!s.clan) return <Founding s={s} run={run} />
+  if (ONLINE && s.membership) return <MemberHome s={s} run={run} />
+  if (!s.clan) return <div className="space-y-3"><Founding s={s} run={run} />{ONLINE && <JoinFamilies s={s} />}</div>
   return <ClanHome s={s} d={d} run={run} />
 }
 
@@ -121,12 +123,15 @@ function ClanHome({ s, d, run }) {
       <div className="inline-flex flex-wrap rounded-lg border border-line bg-black/30 p-1">
         {SUBS.map(([id, label]) => (
           <button key={id} onClick={() => setSub(id)} className={`relative rounded-md px-3 py-1.5 text-sm font-semibold ${sub === id ? 'text-ink' : 'text-stone-300'}`} style={sub === id ? { background: 'var(--accent)' } : undefined}>
-            {label}{id === 'heists' && ready > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 text-[10px] text-ink">{ready}</span>}
+            {label}{id === 'members' && c.requests?.length > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 text-[10px] text-ink">{c.requests.length}</span>}{id === 'heists' && ready > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 text-[10px] text-ink">{ready}</span>}
           </button>
         ))}
       </div>
+      {ONLINE && sub === 'overview' && <FamilyBoss s={s} />}
       {sub === 'overview' && <Overview s={s} run={run} />}
+      {ONLINE && sub === 'members' && <RealMembers s={s} />}
       {sub === 'members' && <Members s={s} run={run} />}
+      {ONLINE && sub === 'members' && <JoinFamilies s={s} />}
       {sub === 'turf' && <TurfWar s={s} d={d} run={run} />}
       {sub === 'heists' && <Heists s={s} d={d} run={run} />}
       {sub === 'upgrades' && <Upgrades s={s} run={run} />}
@@ -523,7 +528,7 @@ function RealFamilies({ s, warCost }) {
           <div key={f.username} className="row">
             <Crest crest={f.crest} size={32} />
             <div className="min-w-0 flex-1"><div className="font-bold text-stone-100">{f.name} <span className="text-[11px] text-gold">[{f.tag}]</span></div>
-              <div className="text-[11px] text-stone-400">Boss {f.boss_name} · Family level {f.level} · {f.members} members{f.atWar ? ' · at war' : ''}</div></div>
+              <div className="text-[11px] text-stone-400">Boss {f.boss_name} · Family level {f.level} · {f.members + f.real} members{f.atWar ? ' · at war' : ''}</div></div>
             <button className="classic-btn" style={{ '--accent': '#DC2626' }} disabled={f.atWar || truce || c.treasury < warCost || playerRank(s) < WAR_MIN_RANK}
               onClick={() => serverAct('/api/family/war', { username: f.username })}>{truce ? `Truce ${fmtLeft(c.truce[`p:${f.account_id}`] - now)}` : <><Swords size={12} /> Declare war</>}</button>
           </div>

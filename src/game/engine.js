@@ -4,9 +4,11 @@ import {
   ITEMS, getItem, SIG_TIERS, OLD_SIG_TIERS, JOBS, DISTRICTS, PROPERTIES, CONTRABAND, COLLECTIONS, MASTERY_REWARD, getContraband,
   BOSSES, ACHIEVEMENTS, DAILY_GOLD, ORDER_POOLS, ORDER_COUNT, ORDER_REWARD, ORDER_BONUS, PASSIVE_PERKS, ACTIVE_BOOSTS, perkCost, WORLD, WORLD_ENEMIES,
 } from '../data/content.js'
-import { clanPerks, clanTick, clanEvent, heldDistricts } from './clan.js'
+import { clanPerks, clanTick, clanEvent, familyDistricts } from './clan.js'
 import { hqPerks, hqTick, ensureHq } from './hq.js'
-import { TURF } from '../data/clan.js'
+import { TURF, RIVAL_CLANS } from '../data/clan.js'
+import { setPerks, rollSetPiece } from './sets.js'
+import { eventPerks, scoreEvent, eventClaimable } from './events.js'
 
 export const SAVE_KEY = 'syndicate-city-save-v1'
 export const SAVE_VERSION = 1
@@ -30,7 +32,7 @@ export const money = (n) => (n < 0 ? '-$' : '$') + fmt(Math.abs(n))
 export const BALANCE = {
   xpBase: 30, xpExp: 1.35, // XP to next level = floor(xpBase * L^xpExp). GDD original: 50 * L^1.65
   pvpXpBase: 4, pvpXpPerLevel: 1, // XP per PvP win. GDD original: 10 + 2 * level
-  rivalGearAtk: [1, 3.75, 0.76], rivalGearDef: [1, 3.55, 0.76], // rival per-crew-member gear: a + b * level^c
+  rivalGearAtk: [1, 3.75, 0.785], rivalGearDef: [1, 3.55, 0.785], // rival per-crew-member gear: a + b * level^c
   rivalMult: [0.8, 1.2], // rival strength spread
   raidEverySecs: 1500, // average seconds between rival raids while playing
   raidMaxOffline: 2,
@@ -131,6 +133,8 @@ export function migrate(s) {
     const furthest = Math.max(-1, ...JOBS.filter((j) => s.mastery?.[j.id]).map((j) => DISTRICTS.findIndex((d) => d.id === j.district)))
     DISTRICTS.forEach((d, i) => { if (i <= furthest) s.districtsOpen[d.id] = true })
   }
+  // Districts added later need a spot on an existing Family's turf map
+  if (s.clan) for (const d of DISTRICTS) s.clan.turf[d.id] ??= { control: 0, rival: pick(RIVAL_CLANS).id }
   ensureHq(s)
   // The Sinaloa mentor was renamed (no real people's names): update old messages that mention the old name
   if (s.log?.some((l) => l.text?.includes('El Chapo'))) s.log = s.log.map((l) => (l.text?.includes('El Chapo') ? { ...l, text: l.text.replaceAll('El Chapo', 'Don Aurelio') } : l))
@@ -180,6 +184,8 @@ export function perksOf(s) {
   for (const b of activeBoosts(s)) for (const [k, v] of Object.entries(b.effects)) add(k, v)
   for (const [k, v] of Object.entries(clanPerks(s))) add(k, v)
   for (const [k, v] of Object.entries(hqPerks(s))) add(k, v)
+  for (const [k, v] of Object.entries(setPerks(s))) add(k, v)
+  for (const [k, v] of Object.entries(eventPerks())) add(k, v)
   return out
 }
 
@@ -377,7 +383,7 @@ export function doJob(state, jobId) {
   if (s.energy < job.energy) { toast(s, 'Not enough Energy.', 'error'); return s }
   const pk = perksOf(s)
   s.energy -= job.energy
-  const turfBonus = s.clan && heldDistricts(s.clan).includes(job.district) ? TURF.jobCashBonus : 0
+  const turfBonus = familyDistricts(s).includes(job.district) ? TURF.jobCashBonus : 0
   const cash = Math.floor(randInt(job.cashMin, job.cashMax) * (1 + (pk.jobCash || 0) + turfBonus))
   const xp = Math.round(job.xp * (1 + (pk.jobXp || 0)))
   s.cash += cash
@@ -415,6 +421,7 @@ export function doJob(state, jobId) {
   }
   s.mastery[job.id] = m
   clanEvent(s, 'job')
+  scoreEvent(s, 'job', job.energy)
   toast(s, `${job.name}: ${parts.join(' · ')}`, 'win')
   gainXp(s, xp)
   return s
@@ -674,6 +681,7 @@ export function attackRival(state, rivalId) {
     s.health = Math.max(0, s.health - taken)
     s.stats.fightsWon++
     clanEvent(s, 'fight')
+    scoreEvent(s, 'fight')
     msg = `${crit ? 'CRITICAL! ' : ''}${isRevenge ? 'REVENGE! ' : ''}You beat ${r.name} and took ${money(stolen)}. +${xp} XP, -${taken} HP.`
     if (isRevenge) s.revenge = s.revenge.filter((x) => x.id !== r.id)
     // Fight Club exclusive contraband drop
@@ -711,6 +719,7 @@ function makeLeaderboard() {
 }
 
 export function cityRank(s) {
+  if (s.online && s.realRank) return s.realRank // online: your place among real players
   const mine = respectOf(s)
   return s.leaderboard.filter((b) => b.respect > mine).length + 1
 }
@@ -784,7 +793,7 @@ export function achievementProgress(s, a) {
   return { value: Math.min(v, a.target), done: v >= a.target, claimed: !!s.achievements[a.id] }
 }
 export function claimableCount(s) {
-  return ACHIEVEMENTS.filter((a) => !s.achievements[a.id] && a.value(s) >= a.target).length + (dailyStatus(s).ready ? 1 : 0) + ordersClaimable(s)
+  return ACHIEVEMENTS.filter((a) => !s.achievements[a.id] && a.value(s) >= a.target).length + (dailyStatus(s).ready ? 1 : 0) + ordersClaimable(s) + eventClaimable(s)
 }
 export function claimAchievement(state, id) {
   const a = ACHIEVEMENTS.find((x) => x.id === id)
@@ -852,6 +861,7 @@ export function attackBoss(state, districtId) {
   s.bosses[districtId] = bs
   bump(s, 'bossHits')
   clanEvent(s, 'boss')
+  scoreEvent(s, 'boss')
   gainXp(s, xp)
   return s
 }
@@ -1009,6 +1019,7 @@ export function attackWorld(state) {
   w.damage += dmg
   bump(s, 'worldHits')
   clanEvent(s, 'world')
+  scoreEvent(s, 'world')
   s.health = Math.max(0, s.health - taken)
   let xp = 4 + Math.floor(s.level / 2)
   let msg = `${crit ? 'CRITICAL! ' : ''}You hit ${target.unit.name} for ${fmt(dmg)}${turf > 1 ? ' (home turf)' : ''}. -${taken} HP.`
@@ -1017,6 +1028,8 @@ export function attackWorld(state) {
       const cash = s.level * 250
       s.cash += cash; s.stats.cashEarned += cash; s.gold += 1; xp += 10 + s.level
       msg = `${target.unit.name} of ${t.name} is down! +${money(cash)}, +1 Gold.`
+      const piece = rollSetPiece(s, w.faction, 'lieutenant', d.perks.loot)
+      if (piece) msg += ` Boss set piece: ${piece.name}!`
       log(s, msg, 'win')
       if (w.members.every((m) => m.hp <= 0)) msg += ` ${w.leader.name} has nowhere left to hide.`
     } else {
@@ -1032,6 +1045,8 @@ export function attackWorld(state) {
         s.inventory[t.trophy] = 1
         msg += ` Trophy: ${getItem(t.trophy).name}!`
       }
+      const piece = rollSetPiece(s, w.faction, 'leader', d.perks.loot)
+      if (piece) msg += ` Boss set piece: ${piece.name}!`
       log(s, msg, 'level')
     }
     toast(s, msg, target.kind === 'leader' ? 'level' : 'win')

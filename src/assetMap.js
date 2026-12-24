@@ -65,6 +65,15 @@ for (const id of factionIds) ASSET_MAP.mentors[id] = `./art/people/mentor_${id}.
 ASSET_MAP.factionGroups = perFaction((id) => `./art/factions/group_${id}.jpg`)
 ASSET_MAP.signatureWeapons.yakuza = './art/factions/weapon_yakuza.jpg'
 ASSET_MAP.signatureWeapons.sinaloa = './art/factions/weapon_sinaloa.jpg'
+// Boss sets, extra collections, event prizes and late-game art (public/art/sets, public/art/loot)
+for (const f of factionIds) for (const p of ['weapon', 'armor', 'vehicle', 'relic']) ASSET_MAP.items[`s_${f}_${p}`] = `./art/sets/${f}_${p}.jpg`
+for (const id of ['cards', 'roulette', 'chess', 'cigars', 'decanter', 'gramophone', 'fedora', 'watch', 'medallion', 'handprint', 'photograph', 'mask', 'glassrose', 'goldlion', 'crown']) ASSET_MAP.contraband[id] = `./art/loot/c_${id}.jpg`
+for (const id of ['e_bat', 'e_coil', 'e_exo', 'e_bike', 'e_dagger', 'e_humvee', 't_fur', 't_yacht', 't_fighter', 't_chicago', 'x_rifle', 'x_silencer', 'x_skull', 'x_rose', 'x_hyper', 'x_goldheli']) ASSET_MAP.items[id] = `./art/loot/${id}.jpg`
+for (const id of ['miami', 'monaco', 'dubai', 'skyline']) {
+  ASSET_MAP.districts[id] = `./art/places/${id}.jpg`
+  ASSET_MAP.bosses[id] = `./art/people/boss_${id}.jpg`
+}
+ASSET_MAP.familyBosses = Object.fromEntries(['hammer', 'shadow', 'madam'].map((id) => [id, `./art/loot/fb_${id}.jpg`]))
 ASSET_MAP.logo = './art/logo.png'
 ASSET_MAP.worldLeaders = Object.fromEntries(['blackhand', 'ironcrown', 'redlotus', 'ninedragons', 'goldreef', 'fantasmas'].map((id) => [id, `./art/people/world_${id}.jpg`]))
 

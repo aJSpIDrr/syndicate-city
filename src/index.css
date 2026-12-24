@@ -58,3 +58,11 @@ body { font-size: 13px; }
 .loading-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; overflow: hidden; background: rgba(0,0,0,.4); }
 .loading-bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 35%; background: linear-gradient(90deg, transparent, #D4AF37, transparent); animation: loading-slide 0.9s linear infinite; }
 @keyframes loading-slide { from { left: -35%; } to { left: 100%; } }
+
+/* Aura earned by finishing a boss set */
+.aura { border-radius: 10px; animation: aura-pulse 2.4s ease-in-out infinite; }
+@keyframes aura-pulse {
+  0%, 100% { box-shadow: 0 0 calc(var(--aura-size) * .8) var(--aura); }
+  50% { box-shadow: 0 0 calc(var(--aura-size) * 2) var(--aura), 0 0 var(--aura-size) var(--aura); }
+}
+@media (prefers-reduced-motion: reduce) { .aura { animation: none; box-shadow: 0 0 var(--aura-size) var(--aura); } }

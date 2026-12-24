@@ -2,6 +2,23 @@
 // players see a "What's New" popup once when the top entry's id changes.
 export const CHANGELOG = [
   {
+    id: '1.28',
+    date: '2026-12-24',
+    title: 'The Whole Underworld',
+    items: [
+      'Fight real players: the Fight Club now lists real bosses around your level. Win to take part of their unbanked cash. They get 24 hours to pay you back.',
+      'Bounties: from Level 10 you can put a price on another boss. Whoever beats them collects it.',
+      'A real leaderboard: Top Bosses ranks real players, and your City Rank is now your place among them.',
+      'Join a real player\'s Family from Level 10, or accept other players into yours. Share upgrades, districts, wars and the treasury. Your own Family waits for you if you leave.',
+      'Family bosses: the head of a Family calls one out, everyone fights it together over 48 hours, and everyone who hits it 3 times gets the full reward.',
+      'Four late-game districts after The Border: Miami (Level 50), Monaco (70), Dubai (90) and The Commission in New York (110), with 32 new jobs, four bosses and their trophies.',
+      'Six Boss Sets: World Enemies now drop set pieces from Level 15. Each full set gives strong bonuses and a glowing frame for your portrait.',
+      'A new event every week, with prizes to unlock. Find it at the top of Missions.',
+      '15 new contraband pieces in 5 new collections, and six new Gold Exclusives for high-level bosses.',
+      'Rival crews are slightly tougher to match the new gear.',
+    ],
+  },
+  {
     id: '1.27',
     date: '2026-11-26',
     title: 'Sharper Art',

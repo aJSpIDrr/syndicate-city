@@ -3,6 +3,9 @@
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
 import { sendMail } from './mail.mjs'
 import { ensureWorld, syncIntoState, loadFast, saveFast, applyWorld, warNeedsSettling, syncWarScore, attackShared, fortifyShared, hqTargets, raidPlayerHq, familyList, declareRealWar } from './world.mjs'
+import { PVP_SCHEMA, fightTargets, fightPlayer, placeBounty, makeBoard } from './pvp.mjs'
+import { requestJoin, answerRequest, removeMember, leaveFamily, contribute, startFamilyBoss, hitFamilyBoss, claimFamilyBoss } from './families.mjs'
+import * as Clan from '../src/game/clan.js'
 import * as E from '../src/game/engine.js'
 import { ACTIONS, DEV_ACTIONS, cleanArgs } from '../src/game/actions.js'
 import { FACTIONS } from '../src/data/factions.js'
@@ -43,7 +46,14 @@ export function makeApp(db, { dev = process.env.DEV_TOOLS === '1', origins = (pr
     return token
   }
   /** Load, tick and lock a player's save inside a transaction; fn returns the new state to store. */
-  async function withPlayer(accountId, fn) {
+  async function withPlayer(accountId, fn, tries = 3) {
+    try { return await lockedPlayer(accountId, fn) } catch (e) {
+      // Two players acting on each other at the same instant: the database cancels one, so run it again
+      if (e.code === '40P01' && tries > 1) return withPlayer(accountId, fn, tries - 1)
+      throw e
+    }
+  }
+  function lockedPlayer(accountId, fn) {
     return db.tx(async (t) => {
       const r = await t.query('SELECT state FROM players WHERE account_id = $1 FOR UPDATE', [accountId])
       if (!r.rows[0]) return { status: 404, body: { error: 'No boss yet.' } }
@@ -69,10 +79,10 @@ export function makeApp(db, { dev = process.env.DEV_TOOLS === '1', origins = (pr
     for (let attempt = 0; attempt < 3; attempt++) {
       const row = await loadFast(db, accountId)
       if (!row) return { status: 404, body: { error: 'No boss yet.' } }
-      if (warNeedsSettling(row.war)) break // rare: a war just ended and must be paid out inside a transaction
+      if (warNeedsSettling(row.war, row.fam, accountId)) break // rare: a war just ended and must be paid out inside a transaction
       let s = E.tick(E.migrate(row.state))
-      applyWorld(s, accountId, row.zones, row.war)
-      const next = fn(s)
+      applyWorld(s, accountId, row.zones, row.war, row.fam)
+      const next = board.stamp(accountId, fn(s))
       if (await saveFast(db, accountId, next, row.rev)) return { status: 200, body: { state: next } }
     }
     return withPlayer(accountId, (s) => ({ state: fn(s) }))
@@ -84,6 +94,15 @@ export function makeApp(db, { dev = process.env.DEV_TOOLS === '1', origins = (pr
     await syncIntoState(t, user, s)
     return { state: s }
   }
+
+  const board = makeBoard(db)
+  // Actions that only make sense while you lead your own Family
+  const leaderOnly = new Set(Object.keys(ACTIONS).filter((k) => k !== 'foundClan' && Object.values(Clan).includes(ACTIONS[k])))
+  /** A route that changes the player's save together with something shared. */
+  const shared = (fn) => async ({ user, body }) => withPlayer(user, async (s, t) => {
+    const r = await fn(t, user, s, body || {})
+    return r.error ? { status: 400, body: { error: r.error } } : refreshed(t, user, s)
+  })
 
   const routes = {
     'POST /api/signup': async ({ body }) => {
@@ -170,9 +189,12 @@ export function makeApp(db, { dev = process.env.DEV_TOOLS === '1', origins = (pr
       if (!fn) return { status: 400, body: { error: 'Unknown action.' } }
       if (!args) return { status: 400, body: { error: 'Bad action arguments.' } }
       // Turf actions use the shared online map instead of the single-player rules
-      const shared = { attackZone: (s, t) => attackShared(t, user, s, 'city', args[0]), pushTurf: (s, t) => attackShared(t, user, s, 'family', args[0]), fortifyZone: (s, t) => fortifyShared(t, user, s, args[0]) }[action]
-      if (shared) return withPlayer(user, async (s, t) => { const r = await shared(s, t); return r.error ? { status: 400, body: { error: r.error } } : refreshed(t, user, s) })
-      return quickPlayer(user, (s) => fn(s, ...args))
+      const onMap = { attackZone: (s, t) => attackShared(t, user, s, 'city', args[0]), pushTurf: (s, t) => attackShared(t, user, s, 'family', args[0]), fortifyZone: (s, t) => fortifyShared(t, user, s, args[0]) }[action]
+      if (onMap) return withPlayer(user, async (s, t) => { const r = await onMap(s, t); return r.error ? { status: 400, body: { error: r.error } } : refreshed(t, user, s) })
+      return quickPlayer(user, (s) => {
+        if (leaderOnly.has(action) && !s.clan) { E.toast(s, 'Only the head of a Family can do that.', 'error'); return s }
+        return fn(s, ...args)
+      })
     },
     'GET /api/players': async ({ user, url }) => {
       const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 24)
@@ -218,10 +240,30 @@ export function makeApp(db, { dev = process.env.DEV_TOOLS === '1', origins = (pr
       const r = await declareRealWar(t, user, s, body?.username)
       return r.error ? { status: 400, body: { error: r.error } } : refreshed(t, user, s)
     }),
+    'GET /api/fight/targets': async ({ user }) => {
+      const me = (await db.query('SELECT state FROM players WHERE account_id = $1', [user])).rows[0]
+      if (!me) return { status: 404, body: { error: 'No boss yet.' } }
+      return { status: 200, body: { targets: await fightTargets(db, user, E.migrate(me.state)) } }
+    },
+    'GET /api/leaderboard': async ({ user }) => {
+      const me = (await db.query('SELECT state FROM players WHERE account_id = $1', [user])).rows[0]
+      if (!me) return { status: 404, body: { error: 'No boss yet.' } }
+      return { status: 200, body: await board.top(user, me.state) }
+    },
+    'POST /api/fight': shared((t, me, s, b) => fightPlayer(t, me, s, b.username)),
+    'POST /api/bounty': shared((t, me, s, b) => placeBounty(t, me, s, b.username, b.amount)),
+    'POST /api/family/join': shared((t, me, s, b) => requestJoin(t, me, s, b.username)),
+    'POST /api/family/answer': shared((t, me, s, b) => answerRequest(t, me, s, b.username, b.accept === true)),
+    'POST /api/family/remove': shared((t, me, s, b) => removeMember(t, me, s, b.username)),
+    'POST /api/family/leave': shared((t, me, s) => leaveFamily(t, me, s)),
+    'POST /api/family/contribute': shared((t, me, s, b) => contribute(t, me, s, b.amount)),
+    'POST /api/family/boss/start': shared((t, me, s, b) => startFamilyBoss(t, me, s, b.boss)),
+    'POST /api/family/boss/hit': shared((t, me, s) => hitFamilyBoss(t, me, s)),
+    'POST /api/family/boss/claim': shared((t, me, s) => claimFamilyBoss(t, me, s)),
     'GET /api/health': async () => ({ status: 200, body: { ok: true, dev } }),
   }
 
-  const ready = ensureWorld(db)
+  const ready = ensureWorld(db).then(async () => { for (const q of PVP_SCHEMA) await db.query(q) })
   return async function handle(req, res) {
     await ready
     const origin = req.headers.origin
